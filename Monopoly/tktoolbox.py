@@ -1,0 +1,48 @@
+import tkinter as tk
+
+
+class tkTool:
+    def recolor(self, color):
+        self.object.config(bg=color)
+
+    def set_border(self, thickness):
+        self.object.config(bd=thickness)
+
+    def delete(self):
+        self.object.destroy()
+
+
+class Frame(tkTool):
+    """
+    An object that holds a tkinter Frame object in the 'object' attribute and makes it easy to create and manipulate.
+    """
+    def __init__(self, parent, x: float=0, y: float=0, w: float=1, h: float=1, kwargs: dict={}):
+
+        self.object = tk.Frame(parent, **kwargs)
+        self.object.place(relx=x, rely=y, relwidth=w, relheight=h)
+
+        self.children = []
+
+class Label(tkTool):
+    """
+    An object that holds a tkinter Label object in the 'object' attribute and makes it easier to create and manipulate.
+    """
+    def __init__(self, parent, text: str, x: float=0, y: float=0, w: float=1, h: float=1, kwargs: dict={}):
+
+        self.object = tk.Label(parent, text=text, **kwargs)
+        self.object.place(relx=x, rely=y, relwidth=w, relheight=h)
+    
+    def retitle(self, new_text):
+        self.object.config(text=new_text)
+
+
+class Button(tkTool):
+    def __init__(self, parent, text: str, x: float=0, y: float=0, w: float=1, h: float=1, kwargs: dict={}):
+        self.object = tk.Button(parent, text=text, **kwargs)
+        self.object.place(relx=x, rely=y, relwidth=w, relheight=h)
+
+    def retitle(self, new_text):
+        self.object.config(text=new_text)
+    
+    def assign_command(self, button_function):
+        self.object.config(command=button_function)

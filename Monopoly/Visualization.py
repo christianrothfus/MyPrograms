@@ -1,0 +1,324 @@
+import matplotlib.pyplot as plt
+import tkinter as tk
+from GameInformation import DEED_INFORMATION, DEED_NAMES, POSITION_TO_TILE_MAPPING, DEED_TO_POSITION_MAPPING
+from tktoolbox import *
+
+
+class Interface:
+    def __init__(self, game_states: list):
+
+        self.window = None
+
+        self.game_states = game_states
+        self.active_state = 0
+        self.total_states = len(self.game_states)
+
+        self.player_token_positions = {"bottom": [(0.25, 0.4), (0.5, 0.4), (0.25, 0.65), (0.5, 0.65)],
+                                       "left"  : [(0.05, 0.25), (0.3, 0.05), (0.05, 0.3), (0.3, 0.3)],
+                                       "top"   : [(0.05, 0.05), (0.3, 0.05), (0.05, 0.3), (0.3, 0.3)],
+                                       "right" : [(0.3, 0.05), (0.3, 0.3), (0.5, 0.05), (0.5, 0.3)]}
+        self.player_tokens = dict()
+
+        # A dictionary to put the tool objects for accessibilty after initialization
+        self.tool_objects = {}
+
+        self.initialize_interface()
+
+    def initialize_interface(self):
+        self.window = tk.Tk()
+        self.window.config(bg="black")
+        
+        self.initialize_board()
+        self.initialize_tools()
+
+        self.window.mainloop()
+
+    def initialize_board(self):
+        board_frame = Frame(self.window, 0.2, 0.1, 0.6, 0.8)
+        self.tiles = []
+
+        corner_size = 3/26
+        tile_width = (1 - 2 * corner_size) / 9
+        tile_height = corner_size
+
+        tile_number = 0
+        for side_idx in range(4):
+
+            # These define the different starting anchors for the game board when building each of the sides
+            root_x, root_y, iter_x, iter_y = ((1 - corner_size, 1 - corner_size, -tile_width, 0),
+                                              (0, 1 - corner_size, 0, -tile_width),
+                                              (0, 0, tile_width, 0), 
+                                              (1 - corner_size, 0, 0, tile_width))[side_idx]
+            
+            # These define the relative dimensions of the color bars that go on each tile
+            frame_x, frame_y, frame_width, frame_height = ((0, 0, 1, 0.4), (0.6, 0, 0.4, 1), (0, 0.6, 1, 0.4), (0, 0, 0.4, 1))[side_idx]
+
+            x, y = root_x, root_y
+
+            self.tiles.append(Frame(board_frame.object, x, y, corner_size, corner_size))
+            self.tiles[tile_number].recolor("gray")
+
+            if side_idx == 0:
+                x -= tile_width
+            elif side_idx == 1:
+                y -= tile_width
+            elif side_idx == 2:
+                x += corner_size
+            elif side_idx == 3:
+                y += corner_size
+
+            tile_number += 1
+
+            if side_idx % 2 == 0:
+                tile_x_length, tile_y_length = tile_width, tile_height
+            elif side_idx % 2 == 1:
+                tile_x_length, tile_y_length = tile_height, tile_width
+
+            # This loop builds the tiles between the corners
+            for _ in range(9):
+                
+                self.tiles.append(Frame(board_frame.object, x, y, tile_x_length, tile_y_length))
+
+                tile_info = POSITION_TO_TILE_MAPPING[tile_number]
+                tile_type = tile_info["type"]
+                tile_name = tile_info["name"]
+                
+                parent_tile = self.tiles[tile_number]
+
+                if tile_type in ("property", "railroad", "utility"):
+                    property_name = tile_info["name"]
+
+                    property_info = DEED_INFORMATION[tile_type][property_name]
+                    property_color = property_info["set color"]
+
+                    parent_tile.children.append(Label(parent_tile.object, "", frame_x, frame_y, frame_width, frame_height))
+                    parent_tile.children[0].recolor(property_color)
+                
+                else:
+                    parent_tile.children.append(Label(parent_tile.object, tile_name))
+                    parent_tile.children[0].recolor("pink")
+
+                x += iter_x
+                y += iter_y
+                tile_number += 1
+
+        self.load_game_state()
+
+
+    def initialize_tools(self):
+        state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.075, 0.1, 0.1, 0.05)
+
+        state_incrementer = Button(self.window, "Increment State", 0.125, 0.2, 0.05, 0.05)
+        state_incrementer.assign_command(self.increment_game_state)
+
+        state_decrementer = Button(self.window, "Decrement State", 0.075, 0.2, 0.05, 0.05)
+        state_decrementer.assign_command(self.decrement_game_state)
+
+        players = self.game_states[0].players
+        for player_idx in range(len(players)):
+            player_name = players[player_idx]["name"]
+
+            token_position = self.player_token_positions["bottom"][player_idx]
+            token_x, token_y = token_position[0], token_position[1]
+            player_token = Label(self.tiles[0].object, text=player_name, x=token_x, y=token_y, w=0.25, h=0.25)
+            self.player_tokens[player_name] = player_token
+
+        self.tool_objects["state label"] = state_label
+        self.tool_objects["state incrementer"] = state_incrementer
+        self.tool_objects["state decrementer"] = state_decrementer
+
+    def increment_game_state(self):
+        self.active_state += 1
+
+        if self.active_state >= self.total_states:
+            self.active_state = 0
+
+        self.update_state_label()
+
+        self.load_game_state()
+
+    def decrement_game_state(self):
+        self.active_state -= 1
+
+        if self.active_state < 0:
+            self.active_state = self.total_states - 1
+
+        self.update_state_label()
+
+        self.load_game_state()
+
+    def update_state_label(self):
+        self.tool_objects["state label"].retitle(f"State {self.active_state + 1} / {self.total_states}")
+
+    def load_game_state(self):
+        game_state = self.game_states[self.active_state]
+
+        def apply_title():
+            tile_location = DEED_TO_POSITION_MAPPING[property_name]
+            self.tiles[tile_location].children[0].retitle(tile_text)
+
+        for player_idx in range(len(self.player_tokens)):
+            self.move_player_token(player_idx, game_state)
+
+        for property in game_state.properties:
+            property_name = property["name"]
+
+            tile_text = ""
+
+            if property["mortgaged"] is True:
+                tile_text = "X"
+                apply_title()
+                continue
+
+            if property["owner"] is not None:
+                tile_text = str(property["owner"])
+
+            if property["type"] != "property":
+                apply_title()
+                continue
+
+            if property["num_houses"] > 0:
+                tile_text = f"{property["owner"]} - {property["num_houses"]}"
+
+            apply_title()
+
+    def move_player_token(self, player_idx, new_game_state):
+        player_info = new_game_state.players[player_idx]
+        player_name = player_info["name"]
+        player_position = player_info["position"]
+
+        player_side_idx = player_position // 10
+        player_side = ["bottom", "left", "top", "right"][player_side_idx]
+
+        old_token = self.player_tokens[player_name]
+
+        token_position = self.player_token_positions[player_side][player_idx]
+        token_x, token_y = token_position[0], token_position[1]
+
+        new_token = Label(self.tiles[player_position].object, player_name, token_x, token_y, 0.25, 0.25)
+
+        old_token.object.destroy()
+        self.player_tokens[player_name] = new_token
+
+
+# TODO Build functionality for slicing using the idx parameters
+def graph_player_data(players: list, player_data: list | tuple, start_idx: int=0, end_idx: int=-1, hold_priority: bool=False):
+    """
+    Creates a line graph for the given data for each player through time
+    """    
+    
+    turns_played = len(player_data[0])
+    # max_turns_played = max(turns_played)
+
+    time_steps = range(1, turns_played + 1)
+    total_players = len(players)
+
+    player_labels = [player for player in players]
+
+    plt.figure()
+
+    for idx in range(total_players):
+        
+        plt.plot(time_steps, player_data[idx], label=player_labels[idx])
+    
+    plt.legend()
+    plt.show(block=hold_priority)
+
+
+def display_property_owners(properties: dict):
+    """
+    Creates a tkinter window that displays property information.
+    """
+    window = tk.Tk()
+    window.config(bg="black")
+    # window.attributes('-fullscreen', True)
+
+
+    color_frames = []
+
+    spacing = 0.005
+
+    font = ("Arial", 24, "bold")
+
+    # Displaying the properties
+    for row_idx, color in enumerate(DEED_NAMES["property"]):
+
+        set_names = DEED_NAMES["property"][color]
+        set_count = len(set_names)
+
+        row_width = set_count / 8
+        row_height = 1 / 8 - 2 * spacing
+        x_pos = (0.5 - row_width) / 2
+        y_pos = row_idx / 8 + spacing
+        dims = (x_pos, y_pos, row_width, row_height)
+
+        row_frame = Frame(window, *dims, kwargs={"bd": 0, "bg": "Pink"})
+        color_frames.append(row_frame.object)
+
+        if properties[set_names[0]].monopolized is True:
+            row_frame.set_border(10)
+
+        for col_idx, name in enumerate(set_names):
+            property = properties[name]
+            owner = property.owner
+
+            x_pos = col_idx/set_count
+            y_pos = 0
+            label_width = 1 / set_count
+            label_height = 1
+            dims = (x_pos, y_pos, label_width, label_height)
+
+            label_text = str(owner) + f" ({property.num_houses})"
+            if property.mortgaged is True:
+                label_text = str(owner) + " - X"
+
+            label_frame = Frame(color_frames[-1], *dims, {"bd": 2, "bg": "white"})
+            Label(label_frame.object, label_text, kwargs={"bg": color, "font": font})
+
+    # Displaying the railroads
+    row_frame = Frame(window, 0.5 + spacing, 0 + spacing, 0.5 - 2 * spacing, 1/8 - 2 * spacing, kwargs={"bd": 0, "bg": "Pink"})
+    color_frames.append(row_frame.object)
+
+    if properties[DEED_NAMES["railroad"]["black"][0]].monopolized is True:
+        row_frame.set_border(10)
+
+    for col_idx, name in enumerate(DEED_NAMES["railroad"]["black"]):
+        railroad = properties[name]
+        owner = railroad.owner
+
+        x_pos = col_idx / 4
+        y_pos = 0
+        label_width = 1 / 4
+        label_height = 1
+        dims = (x_pos, y_pos, label_width, label_height)
+
+        label_text = owner
+        if railroad.mortgaged is True:
+            label_text = str(owner) + " - X"
+
+        label_frame = Frame(color_frames[-1], col_idx / 4, 0, 1/4, 1, {"bd": 1, "bg": "white"})
+        Label(label_frame.object, label_text, kwargs={"bg": "black", "fg": "white", "font": font})
+
+    # Displaying the utilities
+    row_frame = Frame(window, 0.5 + 1/8 + spacing, 1/8 + spacing, 0.5 - 2/8 - 2 * spacing, 1/8 - 2 * spacing, kwargs={"bd": 0, "bg": "Pink"})
+    color_frames.append(row_frame.object)
+
+    if properties[DEED_NAMES["utility"]["white"][0]].monopolized is True:
+        row_frame.set_border(10)
+
+    for col_idx, name in enumerate(DEED_NAMES["utility"]["white"]):
+        railroad_info = properties[name]
+        owner = railroad_info.owner
+
+        x_pos = col_idx / 2
+        y_pos = 0
+        label_width = 1 / 2
+        label_height = 1
+        dims = (x_pos, y_pos, label_width, label_height)
+
+        label_frame = Frame(color_frames[-1], *dims, {"bd": 1, "bg": "black"})
+        Label(label_frame.object, owner, kwargs={"bg": "white", "fg": "black", "font": font})
+
+        
+    
+    window.mainloop()
