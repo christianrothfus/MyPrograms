@@ -1,3 +1,7 @@
+"""
+This file includes the hardcoded information that is used for the program.
+"""
+
 DEED_NAMES = {
     
     "property": {

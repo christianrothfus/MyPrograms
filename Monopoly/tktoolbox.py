@@ -2,6 +2,9 @@ import tkinter as tk
 
 
 class tkTool:
+    """
+    A simple class holding methods that are commonly used among the tool classes I use for tkinter.
+    """
     def recolor(self, color):
         self.object.config(bg=color)
 
@@ -37,6 +40,9 @@ class Label(tkTool):
 
 
 class Button(tkTool):
+    """
+    An object holding a tkinter Button object in the 'object' attribute. Makes it easier to create and manipulate.
+    """
     def __init__(self, parent, text: str, x: float=0, y: float=0, w: float=1, h: float=1, kwargs: dict={}):
         self.object = tk.Button(parent, text=text, **kwargs)
         self.object.place(relx=x, rely=y, relwidth=w, relheight=h)

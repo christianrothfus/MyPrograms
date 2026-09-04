@@ -34,6 +34,9 @@ class Interface:
         self.window.mainloop()
 
     def initialize_board(self):
+        """
+        This function creates the central visual of game tiles.
+        """
         board_frame = Frame(self.window, 0.2, 0.1, 0.6, 0.8)
         self.tiles = []
 
@@ -106,6 +109,9 @@ class Interface:
 
 
     def initialize_tools(self):
+        """
+        This function initializes the buttons and labels that are used in the game visualization.
+        """
         state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.075, 0.1, 0.1, 0.05)
 
         state_incrementer = Button(self.window, "Increment State", 0.125, 0.2, 0.05, 0.05)
@@ -114,6 +120,7 @@ class Interface:
         state_decrementer = Button(self.window, "Decrement State", 0.075, 0.2, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
 
+        # Creating the labels that represent the player positions
         players = self.game_states[0].players
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]
@@ -148,9 +155,15 @@ class Interface:
         self.load_game_state()
 
     def update_state_label(self):
+        """
+        This function updates the label that displays which of the game states we are viewing.
+        """
         self.tool_objects["state label"].retitle(f"State {self.active_state + 1} / {self.total_states}")
 
     def load_game_state(self):
+        """
+        This function takes a game state and loads the information.
+        """
         game_state = self.game_states[self.active_state]
 
         def apply_title():
@@ -183,6 +196,9 @@ class Interface:
             apply_title()
 
     def move_player_token(self, player_idx, new_game_state):
+        """
+        This function moves each player's location to the correct position.
+        """
         player_info = new_game_state.players[player_idx]
         player_name = player_info["name"]
         player_position = player_info["position"]

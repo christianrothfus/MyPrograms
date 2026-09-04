@@ -39,6 +39,9 @@ class GameController:
 
 
     def play_game(self):
+        """
+        This function runs the game loop to play the game and record information.
+        """
         while self.is_game_over() is False:
             for player in self.players.values():
 

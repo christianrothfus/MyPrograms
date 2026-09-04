@@ -1,5 +1,8 @@
 from GameInformation import DEED_INFORMATION, DEED_NAMES
 
+"""
+This file contains the classes that are used to represent game objects such as a property.
+"""
 
 class SpecialTile:
     def __init__(self, game_controller, type, name):
@@ -235,7 +238,9 @@ class Deed:
 
 
     def is_monopolized(self) -> bool:
-
+        """
+        Returns a boolean representing if the property color is monopolized for the purpose of building houses.
+        """
         if self.type == "utility" or self.type == "railroad":
             return False
 
@@ -267,7 +272,7 @@ class Deed:
         return set_family
 
 
-    def exchange_ownership(self, new_owner):
+    def exchange_ownership(self, new_owner) -> None:
         """
         Updates the 'owner' attribute to a new player and updates other attributes accordingly.\n
         Returns None.
@@ -297,7 +302,7 @@ class Deed:
             self.unmonopolize_set()
 
 
-    def monopolize_set(self):
+    def monopolize_set(self) -> None:
         """
         Updates the 'monopolized' attribute of each property in the set to True.\n
         Returns None.
@@ -308,7 +313,7 @@ class Deed:
             property.monopolized = True
     
     
-    def unmonopolize_set(self):
+    def unmonopolize_set(self) -> None:
         """
         Updates the 'monopolized' attribute of each property in the set to False.\n
         Returns None.
@@ -535,6 +540,9 @@ class Card:
 
 
     def property_fee_drawn(self, player):
+        """
+        This function calculates the fee someone would pay when they are required to pay for other properties.
+        """
         house_cost, hotel_cost = self.action_parameter[0], self.action_parameter[1]
 
         all_property_information = self.controller.get_properties()

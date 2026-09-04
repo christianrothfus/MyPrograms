@@ -79,6 +79,9 @@ class SimpleBot:
 
 
     def calculate_perceived_value(self, property) -> float | int:
+        """
+        This function calculates a value used to determine whether a player will buy a property.
+        """
         property_name = property.name
         property_type = property.type
 
@@ -139,6 +142,9 @@ class SimpleBot:
 
 
     def prompt_purchase(self, property) -> bool:
+        """
+        This function returns a boolean representing whether or not the player will purchase a property.
+        """
         perceived_property_value = self.calculate_perceived_value(property)
 
         if property.price < perceived_property_value:
@@ -149,13 +155,16 @@ class SimpleBot:
 
 
     def prompt_build(self):
-
+        """
+        Prompts a player to see if they would like to build and houses.
+        """
         checked_colors = []
         set_statuses = {color: None for color in DEED_NAMES["property"]}
 
         player_properties = self.player.get_properties()
         properties = self.controller.get_properties()
 
+        # Determining which colors are monopolized
         for property in player_properties:
             property_color = property.set_color
 
@@ -249,6 +258,7 @@ class SimpleBot:
 
         house_price = DEED_INFORMATION["property"][names_upgrading[0]]["house price"]
 
+        # Once a set has been selected, iteratively building houses while there is enough money to do so.
         while self.player.money - house_price > self.minimum_reserve:
             house_counts = self.controller.board.get_house_counts(set_upgrading).values()
             unique_house_counts = list(set(house_counts))
@@ -263,7 +273,7 @@ class SimpleBot:
 
     def prompt_sale(self, money_due: int):
         """
-        Sells houses and mortages properties to fund a required payment
+        Prompts a user to sell houses and/or mortgage properties to fund an outstanding debt.
         """
         improved_properties = {}  # Mopolized sets with houses on at least one property
         monopolized_properties = {}  # Monopolized sets without houses
@@ -348,6 +358,9 @@ class SimpleBot:
 
 
     def prompt_unmortgage(self):
+        """
+        This function prompts a player to see if they would like to unmortgage any properties.
+        """
         player_properties = self.player.get_properties()
         mortgage_statuses = [property.mortgaged for property in player_properties]
 
@@ -357,6 +370,7 @@ class SimpleBot:
         priority1_properties = ToolDict()  # The properties that would be monopolized if not mortgaged
         priority2_properties = ToolDict()  # The other properties
 
+        # This loop sorts the player's properties into the relevant dictionaries
         checked_colors = []
         for property in player_properties:
             property_color = property.set_color
