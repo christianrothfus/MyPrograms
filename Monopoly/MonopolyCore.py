@@ -142,7 +142,7 @@ class GameController:
         return d1, d2, d1 + d2
 
 
-    def move_player(self, player, distance: int):
+    def move_player(self, player, distance: int) -> bool:
         """
         Moves a player a given amount.\n
         Returns the player's jailed status.
@@ -174,7 +174,9 @@ class GameController:
 
 
     def charge_player_money(self, player, amount_due: int, debtor=None):
-
+        """
+        This function charges a player money, and handles if they cannot pay or cannot pay yet
+        """
         if player.money < amount_due:
             self.record_event(player, f"Insufficient funds {player.money} < {amount_due}")
 
@@ -194,8 +196,6 @@ class GameController:
                 import sys
                 sys.exit()
 
-
-
             self.record_event(player, f"Now has {player.money}, can make purchase")
 
         player.money -= amount_due
@@ -205,7 +205,7 @@ class GameController:
         self.record_event(player, f"Balance: ${player.money + amount_due} -> ${player.money}")
 
         if player.money < 0:
-            raise Exception("Player has negative money. Better fix it cutie")
+            raise Exception("Player has negative money. Something needs fixed!")
 
 
     def award_player_money(self, player, amount_awarded: int):
@@ -433,7 +433,9 @@ class Player:
                 continue
 
             turn_force_stopped = self.controller.move_player(self, dice_sum)
-            
+
+            self.controller.record_game_state()
+
             if self.bankrupt is True:
                 turn_complete = True
                 self.controller.record_event(self, "Went bankrupt, turn is over")
@@ -449,7 +451,6 @@ class Player:
                 self.controller.record_event(self, "Was jailed during turn, cannot take another turn")
                 continue
 
-            self.controller.record_game_state()
 
         if self.bankrupt is False:
             self.controller.record_event(self, "Considering building properties")
