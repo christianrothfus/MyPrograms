@@ -238,7 +238,9 @@ class GameController:
 
 
     def record_event(self, player, message: str, special_case: bool=False):
-        event = GameEvent(player, self.current_turn, message)
+        current_game_state = len(self.game_states)
+
+        event = GameEvent(player, self.current_turn, current_game_state, message)
         self.events.append(event)
 
         if special_case:
@@ -436,6 +438,8 @@ class Player:
 
             self.controller.record_game_state()
 
+            # self.controller.record_game_state()
+
             if self.bankrupt is True:
                 turn_complete = True
                 self.controller.record_event(self, "Went bankrupt, turn is over")
@@ -451,12 +455,13 @@ class Player:
                 self.controller.record_event(self, "Was jailed during turn, cannot take another turn")
                 continue
 
-
         if self.bankrupt is False:
             self.controller.record_event(self, "Considering building properties")
             self.decision_maker.prompt_build()
             self.decision_maker.prompt_unmortgage()
             # TODO Give time to trade
+        
+        self.controller.record_game_state()
 
 
     def initiate_bankruptcy(self, debtor):
@@ -553,5 +558,5 @@ for event in game.special_events:
 
 # display_property_owners(game.get_properties())
 
-interface = Interface(game.game_states)
+interface = Interface(game.game_states, game.events, game.special_events)
 interface.load_game_state()

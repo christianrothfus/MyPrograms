@@ -38,6 +38,15 @@ class Label(tkTool):
     def retitle(self, new_text):
         self.object.config(text=new_text)
 
+    def justify(self, direction: str):
+        self.object.config(justify=direction)
+
+    def anchor(self, direction: str):
+        self.object.config(anchor=direction)
+
+    def wraptext(self, text_length: int):
+        self.object.config(wraplength=text_length)
+
 
 class Button(tkTool):
     """
@@ -49,6 +58,12 @@ class Button(tkTool):
 
     def retitle(self, new_text):
         self.object.config(text=new_text)
-    
+
+    def justify(self, direction: str):
+        self.object.config(justify=direction)
+
+    def anchor(self, direction: str):
+        self.object.config(anchor=direction)
+
     def assign_command(self, button_function):
         self.object.config(command=button_function)

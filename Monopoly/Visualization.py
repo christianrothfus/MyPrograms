@@ -5,13 +5,16 @@ from tktoolbox import *
 
 
 class Interface:
-    def __init__(self, game_states: list):
+    def __init__(self, game_states: list, all_events: list, special_events: list):
 
         self.window = None
 
         self.game_states = game_states
         self.active_state = 0
         self.total_states = len(self.game_states)
+
+        self.all_events = all_events
+        self.special_events = special_events
 
         self.player_token_positions = {"bottom": [(0.25, 0.40), (0.50, 0.40), (0.25, 0.65), (0.50, 0.65)],
                                        "left"  : [(0.05, 0.25), (0.30, 0.05), (0.05, 0.30), (0.30, 0.30)],
@@ -28,9 +31,11 @@ class Interface:
     def initialize_interface(self):
         self.window = tk.Tk()
         self.window.config(bg="black")
-        
+        self.window.state("zoomed")
+
         self.initialize_board()
         self.initialize_tools()
+        self.load_game_state()
 
         self.window.mainloop()
 
@@ -106,9 +111,6 @@ class Interface:
                 y += iter_y
                 tile_number += 1
 
-        self.load_game_state()
-
-
     def initialize_tools(self):
         """
         This function initializes the buttons and labels that are used in the game visualization.
@@ -121,9 +123,26 @@ class Interface:
         state_decrementer = Button(self.window, "Decrement State", 0.075, 0.2, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
 
-        players = self.game_states[0].players
+        event_history_frame = Frame(self.window, 0.825, 0.1, 0.15, 0.8)
+        event_history_displays = [Label(event_history_frame.object, i, 0, i/10, 1, 0.1) for i in range(10)]
 
-        # Creating the labels that will move around the board and represent the player positions
+        self.window.update()
+        window_size = self.window.winfo_width()
+        text_length = int(window_size * 0.15)
+
+        for label in event_history_displays:
+            label.justify("left")
+            label.anchor("w")
+            label.wraptext(text_length)
+
+        self.tool_objects["state label"] = state_label
+        self.tool_objects["state incrementer"] = state_incrementer
+        self.tool_objects["state decrementer"] = state_decrementer
+        self.tool_objects["event history frame"] = event_history_frame
+        self.tool_objects["event history displays"] = event_history_displays
+
+        # Creating the objects that need an object for each player.
+        players = self.game_states[0].players
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]
 
@@ -137,10 +156,6 @@ class Interface:
             player_fund_display = Label(self.window, f"{player_name}: ${player_bank_value}", fund_display_x, fund_display_y, 0.1, 0.05)
             self.player_funds_displays[player_name] = player_fund_display
 
-
-        self.tool_objects["state label"] = state_label
-        self.tool_objects["state incrementer"] = state_incrementer
-        self.tool_objects["state decrementer"] = state_decrementer
 
     def increment_game_state(self):
         self.active_state += 1
@@ -174,13 +189,31 @@ class Interface:
         """
         game_state = self.game_states[self.active_state]
 
-        def apply_title():
+        def apply_tile_title():
             tile_location = DEED_TO_POSITION_MAPPING[property_name]
             self.tiles[tile_location].children[0].retitle(tile_text)
 
         for player_idx in range(len(self.player_tokens)):
             self.move_player_token(player_idx, game_state)
             self.update_fund_displays(player_idx, game_state)
+
+        state_events = [state for state in self.all_events if state.game_state_number == self.active_state]
+        event_displays = self.tool_objects["event history displays"]
+
+        if len(state_events) > 10:
+            print("WARNING -- More than 10 events loaded, cannot display all events.")
+
+        for event_idx in range(10):
+
+            event_displays[event_idx].retitle("")  # Clearing the title to unload prior events
+
+            if event_idx >= len(state_events):
+                continue
+            
+            event = state_events[event_idx]
+
+            event_message = event.get_message()
+            event_displays[event_idx].retitle(event_message)
 
         for property in game_state.properties:
             property_name = property["name"]
@@ -189,20 +222,20 @@ class Interface:
 
             if property["mortgaged"] is True:
                 tile_text = "X"
-                apply_title()
+                apply_tile_title()
                 continue
 
             if property["owner"] is not None:
                 tile_text = str(property["owner"])
 
             if property["type"] != "property":
-                apply_title()
+                apply_tile_title()
                 continue
 
             if property["num_houses"] > 0:
                 tile_text = f"{property["owner"]} - {property["num_houses"]}"
 
-            apply_title()
+            apply_tile_title()
 
     def move_player_token(self, player_idx, new_game_state):
         """

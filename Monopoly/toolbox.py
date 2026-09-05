@@ -5,13 +5,23 @@ class GameEvent:
     """
     An object holding a record of an event happening in the game.
     """
-    def __init__(self, player, turn_number, message):
+    def __init__(self, player, turn_number, game_state_number, message):
         self.player = player
         self.turn_number = turn_number
+        self.game_state_number = game_state_number
         self.message = message
 
-    def print_message(self):
-        print(f"{self.turn_number} {self.player} : {self.message}")
+    def print_message(self) -> None:
+        """
+        This function prints the game event's message to the console
+        """
+        print(self.get_message())
+
+    def get_message(self) -> str:
+        """
+        This function returns a string summarizing the event
+        """
+        return f"Turn {self.turn_number} - {self.player} : {self.message}"
 
 
 class GameRecord:
