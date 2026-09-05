@@ -37,6 +37,7 @@ class GameController:
         self.events = []
         self.special_events = []
 
+        self.record_game_state()
 
     def play_game(self):
         """
@@ -60,8 +61,7 @@ class GameController:
                 self.records["money"].record_data(player, player.money)
                 self.records["properties"].record_data(player, len(player.owned_properties))
 
-            player_info, property_info = self.board.extract_game_state()
-            self.game_states.append(GameState(player_info, property_info))
+            # self.record_game_state()
 
             self.current_turn += 1
 
@@ -243,6 +243,11 @@ class GameController:
 
         if special_case:
             self.special_events.append(event)
+
+
+    def record_game_state(self):
+        player_info, property_info = self.board.extract_game_state()
+        self.game_states.append(GameState(player_info, property_info))
 
 
 class Board:
@@ -443,6 +448,8 @@ class Player:
                 turn_complete = True
                 self.controller.record_event(self, "Was jailed during turn, cannot take another turn")
                 continue
+
+            self.controller.record_game_state()
 
         if self.bankrupt is False:
             self.controller.record_event(self, "Considering building properties")
