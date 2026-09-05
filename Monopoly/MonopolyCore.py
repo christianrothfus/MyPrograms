@@ -327,7 +327,8 @@ class Board:
             # TODO Add the get out of jail free cards, bankrupt status, and maybe net worth
             player_info = {"name": str(player),
                            "position": player.position,
-                           "money": player.money}
+                           "money": player.money,
+                           "bankrupt": player.bankrupt}
             
             player_holder.append(player_info)
 

@@ -13,11 +13,12 @@ class Interface:
         self.active_state = 0
         self.total_states = len(self.game_states)
 
-        self.player_token_positions = {"bottom": [(0.25, 0.4), (0.5, 0.4), (0.25, 0.65), (0.5, 0.65)],
-                                       "left"  : [(0.05, 0.25), (0.3, 0.05), (0.05, 0.3), (0.3, 0.3)],
-                                       "top"   : [(0.05, 0.05), (0.3, 0.05), (0.05, 0.3), (0.3, 0.3)],
-                                       "right" : [(0.3, 0.05), (0.3, 0.3), (0.5, 0.05), (0.5, 0.3)]}
+        self.player_token_positions = {"bottom": [(0.25, 0.40), (0.50, 0.40), (0.25, 0.65), (0.50, 0.65)],
+                                       "left"  : [(0.05, 0.25), (0.30, 0.05), (0.05, 0.30), (0.30, 0.30)],
+                                       "top"   : [(0.05, 0.05), (0.30, 0.05), (0.05, 0.30), (0.30, 0.30)],
+                                       "right" : [(0.30, 0.05), (0.30, 0.30), (0.50, 0.05), (0.50, 0.30)]}
         self.player_tokens = dict()
+        self.player_funds_displays = dict()
 
         # A dictionary to put the tool objects for accessibilty after initialization
         self.tool_objects = {}
@@ -120,15 +121,22 @@ class Interface:
         state_decrementer = Button(self.window, "Decrement State", 0.075, 0.2, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
 
-        # Creating the labels that represent the player positions
         players = self.game_states[0].players
+
+        # Creating the labels that will move around the board and represent the player positions
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]
 
             token_position = self.player_token_positions["bottom"][player_idx]
             token_x, token_y = token_position[0], token_position[1]
             player_token = Label(self.tiles[0].object, text=player_name, x=token_x, y=token_y, w=0.25, h=0.25)
-            self.player_tokens[player_name] = player_token
+            self.player_tokens[player_name] = player_token            
+
+            fund_display_x, fund_display_y = 0.075, 0.3 + 0.075 * player_idx
+            player_bank_value = players[player_idx]["money"]
+            player_fund_display = Label(self.window, f"{player_name}: ${player_bank_value}", fund_display_x, fund_display_y, 0.1, 0.05)
+            self.player_funds_displays[player_name] = player_fund_display
+
 
         self.tool_objects["state label"] = state_label
         self.tool_objects["state incrementer"] = state_incrementer
@@ -172,6 +180,7 @@ class Interface:
 
         for player_idx in range(len(self.player_tokens)):
             self.move_player_token(player_idx, game_state)
+            self.update_fund_displays(player_idx, game_state)
 
         for property in game_state.properties:
             property_name = property["name"]
@@ -216,6 +225,19 @@ class Interface:
         old_token.object.destroy()
         self.player_tokens[player_name] = new_token
 
+    def update_fund_displays(self, player_idx: int, new_game_state):
+        player_info = new_game_state.players[player_idx]
+        player_name = player_info["name"]
+        player_money = player_info["money"]
+        player_bankrupt_status = player_info["bankrupt"]
+
+        player_funds_display = self.player_funds_displays[player_name]
+
+        if player_bankrupt_status is False:
+            player_funds_display.retitle(f"{player_name}: ${player_money}")
+
+        else:
+            player_funds_display.retitle(f"{player_name}: Bankrupt")
 
 # TODO Build functionality for slicing using the idx parameters
 def graph_player_data(players: list, player_data: list | tuple, start_idx: int=0, end_idx: int=-1, hold_priority: bool=False):
