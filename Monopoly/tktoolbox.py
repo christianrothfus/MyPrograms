@@ -5,11 +5,11 @@ class tkTool:
     """
     A simple class holding methods that are commonly used among the tool classes I use for tkinter.
     """
-    def recolor(self, color):
+    def recolor(self, color: str):
         self.object.config(bg=color)
 
-    def set_border(self, thickness):
-        self.object.config(bd=thickness)
+    def set_border(self, thickness: int):
+        self.object.config(borderwidth=thickness)
 
     def delete(self):
         self.object.destroy()

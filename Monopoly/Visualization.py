@@ -16,10 +16,16 @@ class Interface:
         self.all_events = all_events
         self.special_events = special_events
 
-        self.player_token_positions = {"bottom": [(0.25, 0.40), (0.50, 0.40), (0.25, 0.65), (0.50, 0.65)],
-                                       "left"  : [(0.05, 0.25), (0.30, 0.05), (0.05, 0.30), (0.30, 0.30)],
-                                       "top"   : [(0.05, 0.05), (0.30, 0.05), (0.05, 0.30), (0.30, 0.30)],
-                                       "right" : [(0.30, 0.05), (0.30, 0.30), (0.50, 0.05), (0.50, 0.30)]}
+        self.token_positions = { "bottom": [(0.15, 0.45), (0.50, 0.45), (0.15, 0.70), (0.50, 0.70)],
+                                 "left"  : [(0.05, 0.10), (0.30, 0.10), (0.05, 0.50), (0.30, 0.50)],
+                                 "top"   : [(0.15, 0.05), (0.50, 0.05), (0.15, 0.30), (0.50, 0.30)],
+                                 "right" : [(0.45, 0.10), (0.70, 0.10), (0.45, 0.50), (0.70, 0.50)],
+                                 "corner": [(0.10, 0.10), (0.50, 0.10), (0.10, 0.50), (0.50, 0.50)]}
+        self.token_dimensions = {"bottom": (0.35, 0.25),
+                                 "left"  : (0.25, 0.40),
+                                 "top"   : (0.35, 0.25),
+                                 "right" : (0.25, 0.40),
+                                 "corner": (0.40, 0.40)}
         self.player_tokens = dict()
         self.player_funds_displays = dict()
 
@@ -53,14 +59,21 @@ class Interface:
         tile_number = 0
         for side_idx in range(4):
 
+            anchor_information  = ( (1 - corner_size, 1 - corner_size   , -tile_width   , 0             ),
+                                    (0              , 1 - corner_size   , 0             , -tile_width   ),
+                                    (0              , 0                 , tile_width    , 0             ), 
+                                    (1 - corner_size, 0                 , 0             , tile_width    ))
+
+            frame_information   = ( (0.0   , 0.0   , 1.0   , 0.4   ), 
+                                    (0.6   , 0.0   , 0.4   , 1.0   ),
+                                    (0.0   , 0.6   , 1.0   , 0.4   ), 
+                                    (0.0   , 0.0   , 0.4   , 1.0   ))
+            
             # These define the different starting anchors for the game board when building each of the sides
-            root_x, root_y, iter_x, iter_y = ((1 - corner_size, 1 - corner_size, -tile_width, 0),
-                                              (0, 1 - corner_size, 0, -tile_width),
-                                              (0, 0, tile_width, 0), 
-                                              (1 - corner_size, 0, 0, tile_width))[side_idx]
+            root_x, root_y, iter_x, iter_y = anchor_information[side_idx]
             
             # These define the relative dimensions of the color bars that go on each tile
-            frame_x, frame_y, frame_width, frame_height = ((0, 0, 1, 0.4), (0.6, 0, 0.4, 1), (0, 0.6, 1, 0.4), (0, 0, 0.4, 1))[side_idx]
+            frame_x, frame_y, frame_width, frame_height = frame_information[side_idx]
 
             x, y = root_x, root_y
 
@@ -123,8 +136,13 @@ class Interface:
         state_decrementer = Button(self.window, "Decrement State", 0.075, 0.2, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
 
-        event_history_frame = Frame(self.window, 0.825, 0.1, 0.15, 0.8)
-        event_history_displays = [Label(event_history_frame.object, i, 0, i/10, 1, 0.1) for i in range(10)]
+        event_history_outer_frame = Frame(self.window, 0.825, 0.1, 0.15, 0.8)
+        event_history_inner_frames = [Frame(event_history_outer_frame.object, 0, i/20, 1, 0.05) for i in range(20)]
+        event_history_displays = [Label(event_history_inner_frames[i].object, "") for i in range(20)]
+
+        for frame in event_history_inner_frames:
+            frame.recolor("black")
+            frame.set_border(1)
 
         self.window.update()
         window_size = self.window.winfo_width()
@@ -138,7 +156,8 @@ class Interface:
         self.tool_objects["state label"] = state_label
         self.tool_objects["state incrementer"] = state_incrementer
         self.tool_objects["state decrementer"] = state_decrementer
-        self.tool_objects["event history frame"] = event_history_frame
+        self.tool_objects["event history outer frame"] = event_history_outer_frame
+        self.tool_objects["event history inner frames"] = event_history_inner_frames
         self.tool_objects["event history displays"] = event_history_displays
 
         # Creating the objects that need an object for each player.
@@ -146,10 +165,11 @@ class Interface:
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]
 
-            token_position = self.player_token_positions["bottom"][player_idx]
-            token_x, token_y = token_position[0], token_position[1]
-            player_token = Label(self.tiles[0].object, text=player_name, x=token_x, y=token_y, w=0.25, h=0.25)
-            self.player_tokens[player_name] = player_token            
+            token_frame = Frame(self.tiles[0].object)
+            player_token = Label(token_frame.object, "")
+
+            self.player_tokens[player_name] = token_frame, player_token
+
 
             fund_display_x, fund_display_y = 0.075, 0.3 + 0.075 * player_idx
             player_bank_value = players[player_idx]["money"]
@@ -200,10 +220,10 @@ class Interface:
         state_events = [state for state in self.all_events if state.game_state_number == self.active_state]
         event_displays = self.tool_objects["event history displays"]
 
-        if len(state_events) > 10:
-            print("WARNING -- More than 10 events loaded, cannot display all events.")
+        if len(state_events) > 20:
+            print("WARNING -- More than 20 events loaded, cannot display all events.")
 
-        for event_idx in range(10):
+        for event_idx in range(20):
 
             event_displays[event_idx].retitle("")  # Clearing the title to unload prior events
 
@@ -243,20 +263,33 @@ class Interface:
         """
         player_info = new_game_state.players[player_idx]
         player_name = player_info["name"]
-        player_position = player_info["position"]
+        player_position = player_info["position"]            
 
-        player_side_idx = player_position // 10
-        player_side = ["bottom", "left", "top", "right"][player_side_idx]
+        if player_position % 10 == 0:
+            player_side_idx = 4
+        else:
+            player_side_idx = player_position // 10
 
-        old_token = self.player_tokens[player_name]
+        player_side = ["bottom", "left", "top", "right", "corner"][player_side_idx]
 
-        token_position = self.player_token_positions[player_side][player_idx]
+        old_frame, old_token = self.player_tokens[player_name]
+
+        token_position = self.token_positions[player_side][player_idx]
         token_x, token_y = token_position[0], token_position[1]
 
-        new_token = Label(self.tiles[player_position].object, player_name, token_x, token_y, 0.25, 0.25)
+        token_dimensions = self.token_dimensions[player_side]
+        token_w, token_h = token_dimensions[0], token_dimensions[1]
+
+        new_frame = Frame(self.tiles[player_position].object, token_x, token_y, token_w, token_h)
+        new_token = Label(new_frame.object, player_name)
+
+        new_frame.recolor("red")
+        new_frame.set_border(3)
 
         old_token.object.destroy()
-        self.player_tokens[player_name] = new_token
+        old_frame.object.destroy()
+
+        self.player_tokens[player_name] = new_frame, new_token
 
     def update_fund_displays(self, player_idx: int, new_game_state):
         player_info = new_game_state.players[player_idx]

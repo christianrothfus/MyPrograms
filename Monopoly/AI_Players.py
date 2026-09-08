@@ -316,20 +316,19 @@ class SimpleBot:
 
         # Iteratively selling properties
         while self.player.money < money_due:
-            if mortgage_values.is_empty() is False:  # Priority 1 - Mortgage unmonopolized properties
+            if mortgage_values.is_empty() is False:                 # Priority 1 - Mortgage unmonopolized properties
                 set_modifying = mortgage_values
-            elif monopolized_mortgage_values.is_empty() is False:  # Priority 2 - Mortgage monopolized properties
+            elif monopolized_mortgage_values.is_empty() is False:   # Priority 2 - Mortgage monopolized properties
                 set_modifying = monopolized_mortgage_values
-            elif house_values.is_empty() is False:  # Priority 3 - Sell houses
+            elif house_values.is_empty() is False:                  # Priority 3 - Sell houses
                 set_modifying = house_values
 
             if self.personality == "aggressive" or self.personality == "balanced":  # Sells cheaper properties first
                 property_modifying = set_modifying.get_min_value_key()
-            elif self.personality == "passive":  # Sells expensive properties first
+            elif self.personality == "passive":                                     # Sells expensive properties first
                 property_modifying = set_modifying.get_max_value_key()
 
             property = properties[property_modifying]
-            self.controller.record_event(self.player, f"Updating {property.name}")
 
             if set_modifying == mortgage_values or set_modifying == monopolized_mortgage_values:
                 property.try_mortgage()
