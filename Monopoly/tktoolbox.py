@@ -26,6 +26,7 @@ class Frame(tkTool):
 
         self.children = []
 
+
 class Label(tkTool):
     """
     An object that holds a tkinter Label object in the 'object' attribute and makes it easier to create and manipulate.
@@ -67,3 +68,24 @@ class Button(tkTool):
 
     def assign_command(self, button_function):
         self.object.config(command=button_function)
+
+
+class Entry(tkTool):
+    """
+    An object holding a tkitner Entry object in the object attribute. Makes it easier to create and manipulate.
+    """
+    def __init__(self, parent, text: str, x: float=0, y:float=0, w:float=1, h:float=1, kwargs: dict={}):
+        self.value_holder = tk.StringVar()
+
+        self.object = tk.Entry(parent, textvariable=self.value_holder, justify=tk.CENTER, **kwargs)
+        self.object.place(relx=x, rely=y, relwidth=w, relheight=h)
+
+        self.set_text(text)
+
+    def set_text(self, new_text) -> None:
+        self.value_holder.set(new_text)
+
+    def get_text(self) -> str:
+        object_text = self.value_holder.get()
+
+        return object_text

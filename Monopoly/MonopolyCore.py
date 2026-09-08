@@ -74,11 +74,8 @@ class GameController:
                 else:
                     self.record_event("All", "Tie - No winners", special_case=True)
 
-        
-
         # for record in self.records.values():
             # graph_player_data(record.keys(), record.values(), hold_priority=False)
-
 
     def is_game_over(self) -> bool:
         total_players = [player for player in self.players.values() if player.bankrupt is False]
@@ -91,14 +88,11 @@ class GameController:
 
         return False
 
-
     def get_properties(self) -> dict:
         return self.board.properties
     
-
     def get_house_counts(self, color: str) -> dict:
         return self.board.get_house_counts(color)
-
 
     def valid_configuration(self, property_name: str, selling=True) -> bool:
         """
@@ -130,8 +124,6 @@ class GameController:
         
         return True
 
-
-
     def roll_dice(self) -> tuple:
         """
         Simulates a dice roll.\n
@@ -140,7 +132,6 @@ class GameController:
         d1, d2 = randint(1, 6), randint(1, 6)
 
         return d1, d2, d1 + d2
-
 
     def move_player(self, player, distance: int) -> bool:
         """
@@ -166,12 +157,10 @@ class GameController:
 
         return player.jailed
 
-
     def passed_go(self, player):
         self.record_event(player, "passed go")
 
         self.award_player_money(player, 200)
-
 
     def charge_player_money(self, player, amount_due: int, debtor=None):
         """
@@ -207,14 +196,12 @@ class GameController:
         if player.money < 0:
             raise Exception("Player has negative money. Something needs fixed!")
 
-
     def award_player_money(self, player, amount_awarded: int):
         player.money += amount_awarded
         player.net_worth += amount_awarded
 
         self.record_event(player, f"Awarded {amount_awarded}")
         self.record_event(player, f"Balance: ${player.money - amount_awarded} -> ${player.money}")
-
 
     def transport_player(self, player, destination, earns_go_money: bool=True):
         self.record_event(player, f"Transporting player to {destination}")
@@ -228,14 +215,12 @@ class GameController:
         player.position = destination
         self.board.board_tiles[destination].tile_entered(player)
 
-
     def jail_player(self, player):
         self.record_event(player, f"{player.name} was jailed")
 
         player.jailed = True
 
         self.transport_player(player, 10, earns_go_money=False)
-
 
     def record_event(self, player, message: str, special_case: bool=False):
         current_game_state = len(self.game_states)
@@ -245,7 +230,6 @@ class GameController:
 
         if special_case:
             self.special_events.append(event)
-
 
     def record_game_state(self):
         player_info, property_info = self.board.extract_game_state()
@@ -309,7 +293,6 @@ class Board:
             if tile_type in ("property", "railroad", "utility"):
                 self.properties[tile_name] = self.board_tiles[tile_number]
 
-
     def get_house_counts(self, set_color: str) -> dict:
         set_names = DEED_NAMES["property"][set_color]
 
@@ -321,7 +304,6 @@ class Board:
             house_counts[property_name] = property_house_count
 
         return house_counts
-
 
     def extract_game_state(self) -> tuple:
         """
@@ -379,7 +361,6 @@ class Player:
         self.jailed = False
         self.get_out_of_jail_cards = 0
         self.turns_in_jail = 0
-
 
     def take_turn(self):
         def gets_extra_turn(d1, d2, doubles_rolled) -> tuple:
@@ -463,7 +444,6 @@ class Player:
         
         self.controller.record_game_state()
 
-
     def initiate_bankruptcy(self, debtor):
         player_properties = self.get_properties()
 
@@ -487,7 +467,6 @@ class Player:
 
                 self.controller.charge_player_money(auction_winner, auction_price)
 
-
     def get_properties(self) -> list:
         """
         Returns a list of the Property classes for each property the player owns.
@@ -499,20 +478,17 @@ class Player:
 
         return player_properties
 
-
     def pay_bail(self):
         self.controller.record_event(self, "Paying bail")
 
         self.controller.charge_player_money(self, 50)
         self.jailed = False
 
-
     def use_get_out_of_jail_card(self) -> None:
         self.controller.record_event(self, "Using get out of jail free card")
 
         self.get_out_of_jail_cards -= 1
         self.jailed = False
-
 
     def prompt_purchase(self, property) -> bool:
         if self.player_type == "bot":
@@ -522,14 +498,12 @@ class Player:
 
         return will_purchase
 
-
     def prompt_bail(self) -> bool:
         if self.player_type == "bot":
             will_pay = self.decision_maker.prompt_bail()
             return will_pay
         else:
             pass  # TODO Let the player choose whether or not to pay bail
-
 
     def __str__(self):
         if self.player_type == "player":

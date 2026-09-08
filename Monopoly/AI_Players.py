@@ -5,7 +5,7 @@ from toolbox import ToolDict
 This file contains the classes for simple bots that play Monopoly under simple heuristics.
 
 For example an "aggresive" bot might buy or bid highly on every property while
-a "passive" bot may only be interested in buying or bidding on select properties.
+a "passive" bot may only be interested in buying or bidding on uncontested color sets.
 """
 
 
@@ -21,9 +21,25 @@ a "passive" bot may only be interested in buying or bidding on select properties
 #       Whether to pay bail / use a get out of jail free or take a chance on the dice
 #       Whether to sell houses or mortgage properties when they have fees due but not enough funds to directly pay
 
-# Bot Information
 
+# Bot Information
+#
+# LIMITATIONS
+#
 # They only try to build houses on one color set at a time
+#
+# BEHAVIORS
+#
+# When required to raise funds to pay a debt they do so in the following order
+#       1 - Mortgage properties that are not monopolized
+#       2 - Mortgage properties that are monopolized
+#       3 - Sell houses
+#
+# They calculate the value of a property as the expected rent times a desirability factor plus the amount they can get back my mortgaging the property.
+# The desirability factor is calculated using the product of the following
+#       1 - An availability factor raised to a power equal to the number of properties in the set that are unowned
+#       2 - 
+#       3 - 
 
 
 """
@@ -76,7 +92,6 @@ class SimpleBot:
         self.house_weights = self.personality_data["house weights"]
 
         self.minimum_reserve = self.personality_data["minimum reserve"]
-
 
     def calculate_perceived_value(self, property) -> float | int:
         """
@@ -139,8 +154,6 @@ class SimpleBot:
         self.controller.record_event(self.player, f"Values {property.name} at ${perceived_value} ({int(expected_rent)} * {desirability_factor} + {mortgage_value})")
         return perceived_value
 
-
-
     def prompt_purchase(self, property) -> bool:
         """
         This function returns a boolean representing whether or not the player will purchase a property.
@@ -152,7 +165,6 @@ class SimpleBot:
             return True
         self.controller.record_event(self.player, f"${perceived_property_value} < ${property.price} -> will not purchase.")
         return False
-
 
     def prompt_build(self):
         """
@@ -270,7 +282,6 @@ class SimpleBot:
             for property_name in names_upgrading:
                 properties[property_name].try_build_house()
 
-
     def prompt_sale(self, money_due: int):
         """
         Prompts a user to sell houses and/or mortgage properties to fund an outstanding debt.
@@ -354,7 +365,6 @@ class SimpleBot:
                 # Find the properties that can be sold and add them to the dictionary again (collisions are fine)
                 for property in can_sell_again:
                     house_values.add(property.name, property.house_price)
-
 
     def prompt_unmortgage(self):
         """
@@ -448,10 +458,8 @@ class SimpleBot:
                 if priority2_properties.is_empty() is True:
                     break
 
-
     def prompt_trade(self):
         pass
-
 
     def prompt_bail(self) -> bool:
         # TODO Build in the choice to specifically choose between paying and saving the get out of jail card?

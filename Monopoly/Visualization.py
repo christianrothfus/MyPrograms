@@ -130,10 +130,16 @@ class Interface:
         """
         state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.075, 0.1, 0.1, 0.05)
 
-        state_incrementer = Button(self.window, "Increment State", 0.125, 0.2, 0.05, 0.05)
+        go_to_state_entry = Entry(self.window, "Hello", 0.075, 0.5, 0.1, 0.05)
+        go_to_state_entry.set_text("Input a state number to go to")
+
+        go_to_state_button = Button(self.window, "Go to selected state", 0.075, 0.575, 0.1, 0.05)
+        go_to_state_button.assign_command(self.load_entry_game_state)
+
+        state_incrementer = Button(self.window, "Increment State", 0.125, 0.15, 0.05, 0.05)
         state_incrementer.assign_command(self.increment_game_state)
 
-        state_decrementer = Button(self.window, "Decrement State", 0.075, 0.2, 0.05, 0.05)
+        state_decrementer = Button(self.window, "Decrement State", 0.075, 0.15, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
 
         event_history_outer_frame = Frame(self.window, 0.825, 0.1, 0.15, 0.8)
@@ -159,6 +165,8 @@ class Interface:
         self.tool_objects["event history outer frame"] = event_history_outer_frame
         self.tool_objects["event history inner frames"] = event_history_inner_frames
         self.tool_objects["event history displays"] = event_history_displays
+        self.tool_objects["go to state entry"] = go_to_state_entry
+        self.tool_objects["go to state button"] = go_to_state_button
 
         # Creating the objects that need an object for each player.
         players = self.game_states[0].players
@@ -176,14 +184,11 @@ class Interface:
             player_fund_display = Label(self.window, f"{player_name}: ${player_bank_value}", fund_display_x, fund_display_y, 0.1, 0.05)
             self.player_funds_displays[player_name] = player_fund_display
 
-
     def increment_game_state(self):
         self.active_state += 1
 
         if self.active_state >= self.total_states:
             self.active_state = 0
-
-        self.update_state_label()
 
         self.load_game_state()
 
@@ -192,8 +197,6 @@ class Interface:
 
         if self.active_state < 0:
             self.active_state = self.total_states - 1
-
-        self.update_state_label()
 
         self.load_game_state()
 
@@ -207,6 +210,8 @@ class Interface:
         """
         This function takes a game state and loads the information.
         """
+        self.update_state_label()
+
         game_state = self.game_states[self.active_state]
 
         def apply_tile_title():
@@ -256,6 +261,18 @@ class Interface:
                 tile_text = f"{property["owner"]} - {property["num_houses"]}"
 
             apply_tile_title()
+
+    def load_entry_game_state(self):
+        entry_input = self.tool_objects["go to state entry"].get_text()
+
+        try:
+            state_input = int(entry_input)
+        except ValueError:
+            return
+
+        self.active_state = state_input - 1
+
+        self.load_game_state()
 
     def move_player_token(self, player_idx, new_game_state):
         """
@@ -327,7 +344,6 @@ def graph_player_data(players: list, player_data: list | tuple, start_idx: int=0
     
     plt.legend()
     plt.show(block=hold_priority)
-
 
 def display_property_owners(properties: dict):
     """

@@ -61,7 +61,6 @@ class GameState:
         self.properties = properties.copy()
 
 
-
 class ToolDict:
     """
     A custom dictionary class built on top of a dictionary that provides added functionality.

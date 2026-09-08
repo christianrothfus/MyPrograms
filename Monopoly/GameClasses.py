@@ -12,13 +12,14 @@ class SpecialTile:
         self.type=type
 
 
+
 class Go(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Go", name)
 
-
     def tile_entered(self, player):
         self.controller.passed_go(player)
+
 
 
 class Chance(SpecialTile):
@@ -27,7 +28,6 @@ class Chance(SpecialTile):
 
     def tile_entered(self, player):
         self.draw_chance_card(player)
-
 
     def draw_chance_card(self, player):
         self.controller.record_event(player, "Drew a chance card")
@@ -40,14 +40,13 @@ class Chance(SpecialTile):
         chance_deck.insert(0, card_drawn)
 
 
+
 class CommunityChest(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Community Chest", name)
     
-
     def tile_entered(self, player):
         self.draw_community_chest_card(player)
-    
 
     def draw_community_chest_card(self, player):
         self.controller.record_event(player, "Drew a community chest card")
@@ -57,6 +56,7 @@ class CommunityChest(SpecialTile):
         card_drawn.take_card_action(player)
 
         community_chest_deck.insert(0, card_drawn)
+
 
 
 class Tax(SpecialTile):
@@ -76,6 +76,7 @@ class Tax(SpecialTile):
         self.controller.charge_player_money(player, self.tax_charged)
 
 
+
 class Jail(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Jail", name)
@@ -88,24 +89,25 @@ class Jail(SpecialTile):
         return
 
 
+
 class ToJail(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Go to jail", name)
-    
     
     def tile_entered(self, player):
         self.controller.jail_player(player)
 
 
+
 class FreeParking(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Free Parking", name)
-    
 
     def tile_entered(self, player):
         self.controller.record_event(player, "Landed on free parking")
         # TODO Add option to allow tax money to go to free parking collectible upon entry
         return
+
 
 
 class Deed:
@@ -180,7 +182,6 @@ class Deed:
         
         complete_purchase(player, self.price)
 
-
     def charge_rent(self, visitor, dice_roll: int):
         if self.type == "utility":
             rent_due = self.get_rent(dice_roll)
@@ -193,7 +194,6 @@ class Deed:
         
         if rent_paid is True:
             self.controller.award_player_money(self.owner, rent_due)
-
 
     def try_mortgage(self):
 
@@ -215,7 +215,6 @@ class Deed:
         if self.monopolized is True:
             self.unmonopolize_set()
 
-
     def try_unmortgage(self):
 
         money_required = int(self.mortgage_value * 1.1)
@@ -235,7 +234,6 @@ class Deed:
 
         if self.is_monopolized() is True:
             self.monopolize_set()
-
 
     def is_monopolized(self) -> bool:
         """
@@ -262,7 +260,6 @@ class Deed:
         self.controller.record_event(self.owner, f"Completed the {self.set_color} set!", special_case=True)
         return True
 
-
     def get_set_family(self) -> list:
         """
         Returns a list containing the Property classes of each property in the color set.
@@ -270,7 +267,6 @@ class Deed:
         all_properties = self.controller.get_properties()
         set_family = [all_properties[property_name] for property_name in self.set_names]
         return set_family
-
 
     def exchange_ownership(self, new_owner) -> None:
         """
@@ -301,7 +297,6 @@ class Deed:
         else:
             self.unmonopolize_set()
 
-
     def monopolize_set(self) -> None:
         """
         Updates the 'monopolized' attribute of each property in the set to True.\n
@@ -311,7 +306,6 @@ class Deed:
 
         for property in set_family:
             property.monopolized = True
-    
     
     def unmonopolize_set(self) -> None:
         """
@@ -335,7 +329,6 @@ class Property(Deed):
         self.house_price = DEED_INFORMATION["property"][card_name]["house price"]
         self.num_houses = 0
 
-
     def get_rent(self):
         rent_charging = DEED_INFORMATION["property"][self.name]["rent"][self.num_houses]
 
@@ -343,7 +336,6 @@ class Property(Deed):
             rent_charging *= 2
         
         return rent_charging
-
 
     def try_build_house(self):
         if self.monopolized is False:
@@ -380,7 +372,6 @@ class Property(Deed):
 
             self.num_houses += 1
 
-
     def try_sell_house(self):
 
         if self.monopolized is False:
@@ -406,7 +397,6 @@ class Railroad(Deed):
     def __init__(self, game_controller, card_name):
         super().__init__(game_controller, card_name, "railroad", self.get_rent)
 
-
     def get_rent(self, transported=False):
         num_railroads = self.owner.num_railroads_owned
 
@@ -418,10 +408,10 @@ class Railroad(Deed):
         return rent_due
 
 
+
 class Utility(Deed):
     def __init__(self, game_controller, card_name):
         super().__init__(game_controller, card_name, "utility", self.get_rent)
-
 
     def get_rent(self, dice_roll, transported=False):
         
@@ -435,6 +425,7 @@ class Utility(Deed):
             return dice_roll * 10
 
 
+
 class Card:
     def __init__(self, game_controller, card_name: str, card_type: str, card_description: str, action_parameter):
         self.controller = game_controller
@@ -445,7 +436,6 @@ class Card:
         self.description = card_description
 
         self.action_parameter = action_parameter
-
 
     def take_card_action(self, player):
         self.controller.record_event(player, f"'{self.title}' was drawn")
@@ -474,7 +464,6 @@ class Card:
             
             elif self.title == "Get out of Jail free":
                 player.get_out_of_jail_cards += 1
-
 
     def transportation_card_drawn(self, player):
         destination = self.action_parameter
@@ -507,7 +496,6 @@ class Card:
         else:
             self.controller.transport_player(player, destination)
 
-
     def backwards_move_drawn(self, player):
         player_position = player.position
         destination = player_position - 3
@@ -517,12 +505,10 @@ class Card:
 
         self.controller.transport_player(player, destination)
 
-
     def fee_drawn(self, player):
         amount_due = self.action_parameter
 
         self.controller.charge_player_money(player, amount_due)
-
 
     def group_fee_drawn(self, player):
         game_players = self.controller.players
@@ -537,7 +523,6 @@ class Card:
 
                 self.controller.charge_player_money(i_player, amount_collecting)
                 self.controller.award_player_money(player, amount_collecting)
-
 
     def property_fee_drawn(self, player):
         """
