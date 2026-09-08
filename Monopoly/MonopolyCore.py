@@ -190,8 +190,7 @@ class GameController:
         player.money -= amount_due
         player.net_worth -= amount_due
 
-        self.record_event(player, f"Charged {amount_due}")
-        self.record_event(player, f"Balance: ${player.money + amount_due} -> ${player.money}")
+        self.record_event(player, f"Balance: ${player.money + amount_due} -> ${player.money} (-{amount_due})")
 
         if player.money < 0:
             raise Exception("Player has negative money. Something needs fixed!")
@@ -200,8 +199,7 @@ class GameController:
         player.money += amount_awarded
         player.net_worth += amount_awarded
 
-        self.record_event(player, f"Awarded {amount_awarded}")
-        self.record_event(player, f"Balance: ${player.money - amount_awarded} -> ${player.money}")
+        self.record_event(player, f"Balance: ${player.money - amount_awarded} -> ${player.money} (+{amount_awarded})")
 
     def transport_player(self, player, destination, earns_go_money: bool=True):
         self.record_event(player, f"Transporting player to {destination}")

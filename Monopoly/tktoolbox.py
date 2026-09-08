@@ -14,6 +14,9 @@ class tkTool:
     def delete(self):
         self.object.destroy()
 
+    def set_font(self, font, font_size):
+        self.object.config(font=(font, font_size))
+
 
 class Frame(tkTool):
     """

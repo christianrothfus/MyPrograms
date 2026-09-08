@@ -130,17 +130,21 @@ class Interface:
         """
         state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.075, 0.1, 0.1, 0.05)
 
-        go_to_state_entry = Entry(self.window, "Hello", 0.075, 0.5, 0.1, 0.05)
+        go_to_state_entry = Entry(self.window, "Hello", 0.075, 0.225, 0.1, 0.05)
         go_to_state_entry.set_text("Input a state number to go to")
+        go_to_state_entry.set_font("Times New Roman", 10)
 
-        go_to_state_button = Button(self.window, "Go to selected state", 0.075, 0.575, 0.1, 0.05)
+        go_to_state_button = Button(self.window, "Go to selected state", 0.075, 0.275, 0.1, 0.05)
         go_to_state_button.assign_command(self.load_entry_game_state)
+        go_to_state_button.set_font("Times New Roman", 13)
 
-        state_incrementer = Button(self.window, "Increment State", 0.125, 0.15, 0.05, 0.05)
+        state_incrementer = Button(self.window, "Increment\nState", 0.125, 0.155, 0.05, 0.05)
         state_incrementer.assign_command(self.increment_game_state)
+        state_incrementer.set_font("Times New Roman", 13)
 
-        state_decrementer = Button(self.window, "Decrement State", 0.075, 0.15, 0.05, 0.05)
+        state_decrementer = Button(self.window, "Decrement\nState", 0.075, 0.155, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
+        state_decrementer.set_font("Times New Roman", 13)
 
         event_history_outer_frame = Frame(self.window, 0.825, 0.1, 0.15, 0.8)
         event_history_inner_frames = [Frame(event_history_outer_frame.object, 0, i/20, 1, 0.05) for i in range(20)]
@@ -179,10 +183,12 @@ class Interface:
             self.player_tokens[player_name] = token_frame, player_token
 
 
-            fund_display_x, fund_display_y = 0.075, 0.3 + 0.075 * player_idx
+            fund_display_x, fund_display_y = 0.075, 0.375 + 0.075 * player_idx
             player_bank_value = players[player_idx]["money"]
             player_fund_display = Label(self.window, f"{player_name}: ${player_bank_value}", fund_display_x, fund_display_y, 0.1, 0.05)
             self.player_funds_displays[player_name] = player_fund_display
+
+            player_fund_display.set_font("Times New Roman", 13)
 
     def increment_game_state(self):
         self.active_state += 1
