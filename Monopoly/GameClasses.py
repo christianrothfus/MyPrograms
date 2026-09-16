@@ -12,14 +12,12 @@ class SpecialTile:
         self.type=type
 
 
-
 class Go(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Go", name)
 
     def tile_entered(self, player):
         self.controller.passed_go(player)
-
 
 
 class Chance(SpecialTile):
@@ -40,7 +38,6 @@ class Chance(SpecialTile):
         chance_deck.insert(0, card_drawn)
 
 
-
 class CommunityChest(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Community Chest", name)
@@ -50,13 +47,12 @@ class CommunityChest(SpecialTile):
 
     def draw_community_chest_card(self, player):
         self.controller.record_event(player, "Drew a community chest card")
-        community_chest_deck = self.controller.board.chance_deck
+        community_chest_deck = self.controller.board.community_chest_deck
 
         card_drawn = community_chest_deck.pop()
         card_drawn.take_card_action(player)
 
         community_chest_deck.insert(0, card_drawn)
-
 
 
 class Tax(SpecialTile):
@@ -70,11 +66,9 @@ class Tax(SpecialTile):
 
         self.tax_charged = TAX_MAPPING[name]
 
-
     def tile_entered(self, player):
         self.controller.record_event(player, f"Landed on {self.name}")
         self.controller.charge_player_money(player, self.tax_charged)
-
 
 
 class Jail(SpecialTile):
@@ -89,14 +83,12 @@ class Jail(SpecialTile):
         return
 
 
-
 class ToJail(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Go to jail", name)
     
     def tile_entered(self, player):
         self.controller.jail_player(player)
-
 
 
 class FreeParking(SpecialTile):
@@ -107,7 +99,6 @@ class FreeParking(SpecialTile):
         self.controller.record_event(player, "Landed on free parking")
         # TODO Add option to allow tax money to go to free parking collectible upon entry
         return
-
 
 
 class Deed:
@@ -133,33 +124,6 @@ class Deed:
         self.get_rent = rent_function
 
     def tile_entered(self, player, dice_roll: int=0):
-
-        def auction() -> tuple:
-            pass  # TODO Functionality for auctions  # TODO add this to the GameController
-            # return buyer, purchase_price
-
-        def complete_purchase(buyer, purchase_price):
-                     
-            self.purchased = True
-            self.owner = buyer
-
-            self.controller.charge_player_money(player, purchase_price)
-            self.owner.net_worth += self.mortgage_value
-            self.owner.owned_properties.append(self.name)
-
-            self.controller.record_event(self.owner, f"Purchased {self.name}")
-
-            if self.is_monopolized() is True:
-                set_family = self.get_set_family()
-                for property in set_family:
-                    property.monopolized = True
-
-            if self.type == "railroad":
-                self.owner.num_railroads_owned += 1
-            elif self.type == "utility":
-                self.owner.num_utilities_owned += 1            
-
-
         if self.purchased is True:
 
             if player != self.owner:
@@ -176,11 +140,30 @@ class Deed:
             buying_property = False
 
         if not buying_property:
-            # auction_winner, auction_price = auction()
-            # complete_purchase(auction_winner, auction_price)
+            self.controller.hold_auction(self)
             return
         
-        complete_purchase(player, self.price)
+        self.give_ownership(player, self.price)
+
+    def give_ownership(self, buyer, price):
+        self.purchased = True
+        self.owner = buyer
+
+        self.controller.charge_player_money(buyer, price)
+        self.owner.net_worth += self.mortgage_value
+        self.owner.owned_properties.append(self.name)
+
+        self.controller.record_event(self.owner, f"Purchased {self.name}")
+
+        if self.is_monopolized() is True:
+            set_family = self.get_set_family()
+            for property in set_family:
+                property.monopolized = True
+
+        if self.type == "railroad":
+            self.owner.num_railroads_owned += 1
+        elif self.type == "utility":
+            self.owner.num_utilities_owned += 1            
 
     def charge_rent(self, visitor, dice_roll: int):
         if self.type == "utility":
@@ -321,7 +304,6 @@ class Deed:
         return f"{self.name} ({self.set_color})"
 
 
-
 class Property(Deed):
     def __init__(self, game_controller, card_name):
         super().__init__(game_controller, card_name, "property", self.get_rent)
@@ -345,7 +327,7 @@ class Property(Deed):
         if self.num_houses == 4:
             if self.controller.hotels_remaining == 0:
                 print("WARNING")
-                self.record_event(self.owner, f"All hotels placed, no more to buy.", special_case=True)
+                self.controller.record_event(self.owner, f"All hotels placed, no more to buy.", special_case=True)
                 return  # TODO build bot handling for if it is trying to build hotels, but none are left
 
         elif self.num_houses < 4:
@@ -392,7 +374,6 @@ class Property(Deed):
                 self.controller.houses_remaining += 1
 
 
-
 class Railroad(Deed):
     def __init__(self, game_controller, card_name):
         super().__init__(game_controller, card_name, "railroad", self.get_rent)
@@ -406,7 +387,6 @@ class Railroad(Deed):
             rent_due *= 2
 
         return rent_due
-
 
 
 class Utility(Deed):
@@ -425,7 +405,6 @@ class Utility(Deed):
             return dice_roll * 10
 
 
-
 class Card:
     def __init__(self, game_controller, card_name: str, card_type: str, card_description: str, action_parameter):
         self.controller = game_controller
@@ -439,6 +418,7 @@ class Card:
 
     def take_card_action(self, player):
         self.controller.record_event(player, f"'{self.title}' was drawn")
+        self.controller.record_game_state()
 
         if self.card_type == "transport":
             self.transportation_card_drawn(player)

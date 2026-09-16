@@ -68,6 +68,13 @@ class ToolDict:
     def __init__(self, base_dict: dict={}):
         self.data = base_dict.copy()
 
+    def get_value(self, key):
+        return self.data[key]
+
+    def set_value(self, key, value):
+        self.data[key] = value
+
+
     def add(self, key, value):
         """
         Adds the key, value pair to the underlying dictionary. Overwrites the value at that key if already present.\n
@@ -105,6 +112,17 @@ class ToolDict:
         """
         return list(self.data.values())
 
+    def items(self) -> list:
+        """
+        Returns the items of the dictionary as a list.
+        """
+        dict_items = []
+        dict_keys, dict_values = self.keys(), self.values()
+
+        for idx in range(len(self.data)):
+            dict_items.append((dict_keys[idx], dict_values[idx]))
+        return dict_items
+
     def is_empty(self) -> bool:
         """
         Returns True if the underlying dictionary is empty, False otherwise.
@@ -114,12 +132,11 @@ class ToolDict:
 
     def get_value_key(self, value):
         """
-        Returns the key for a given value.
+        Returns the first key from the underlying dictionary for a given value.
         """
         value_idx = list(self.data.values()).index(value)
         key = list(self.data.keys())[value_idx]
         return key
-
 
     def get_min_key(self):
         """

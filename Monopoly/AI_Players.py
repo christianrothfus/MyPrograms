@@ -38,8 +38,8 @@ a "passive" bot may only be interested in buying or bidding on uncontested color
 # They calculate the value of a property as the expected rent times a desirability factor plus the amount they can get back my mortgaging the property.
 # The desirability factor is calculated using the product of the following
 #       1 - An availability factor raised to a power equal to the number of properties in the set that are unowned
-#       2 - 
-#       3 - 
+#       2 - A deterrent factor raised to a power equal to the number of properties in the set owned by other players
+#       3 - A chast factor raised to a power equal to the number of properties in the set owned by the player
 
 
 """
@@ -93,7 +93,7 @@ class SimpleBot:
 
         self.minimum_reserve = self.personality_data["minimum reserve"]
 
-    def calculate_perceived_value(self, property) -> float | int:
+    def calculate_perceived_value(self, property, record_value: bool=True) -> float | int:
         """
         This function calculates a value used to determine whether a player will buy a property.
         """
@@ -151,24 +151,27 @@ class SimpleBot:
 
         perceived_value = int(expected_rent * desirability_factor + mortgage_value)
 
-        self.controller.record_event(self.player, f"Values {property.name} at ${perceived_value} ({int(expected_rent)} * {desirability_factor} + {mortgage_value})")
+        if record_value is True:
+            self.controller.record_event(self.player, f"Values {property.name} at ${perceived_value} ({int(expected_rent)} * {desirability_factor} + {mortgage_value})")
+
         return perceived_value
 
     def prompt_purchase(self, property) -> bool:
         """
-        This function returns a boolean representing whether or not the player will purchase a property.
+        This function prompts the player to see if they would like to purchase the passed property.
         """
         perceived_property_value = self.calculate_perceived_value(property)
 
         if property.price < perceived_property_value:
             self.controller.record_event(self.player, f"${perceived_property_value} > ${property.price} -> will purchase.")
             return True
+
         self.controller.record_event(self.player, f"${perceived_property_value} < ${property.price} -> will not purchase.")
         return False
 
     def prompt_build(self):
         """
-        Prompts a player to see if they would like to build and houses.
+        Prompts a player to see if they would like to build and houses, and goes through the process if they .
         """
         checked_colors = []
         set_statuses = {color: None for color in DEED_NAMES["property"]}
@@ -462,6 +465,9 @@ class SimpleBot:
         pass
 
     def prompt_bail(self) -> bool:
+        """
+        This function prompts the player to see if they would like to attempt to leave jail.
+        """
         # TODO Build in the choice to specifically choose between paying and saving the get out of jail card?
 
         def wants_to_leave() -> bool:
@@ -472,6 +478,19 @@ class SimpleBot:
             return False
         
         return True
+
+    def prompt_bid(self, property, current_bid: int) -> tuple:
+        """
+        This function prompts the bot to bid on a property.
+        The returned tuple is of the shape (x, y) where x is a boolean representing if it will bid,
+        and y is an integer representing how much they will bid (or None if it will not bid).
+        """
+        perceived_value = self.calculate_perceived_value(property, record_value=False)
+
+        if perceived_value >= current_bid + 10:
+            return True, current_bid + 10
+
+        return False, None
 
     def __repr__(self):
         return f"{self.personality} bot"

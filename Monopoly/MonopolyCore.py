@@ -10,6 +10,24 @@ from toolbox import GameEvent, GameRecord, GameState
 This file holds the core classes that run and call other methods to run the whole program.
 """
 
+# FIXME
+#   Figure out why sometimes the prompt_build bot function is causing a runtime error
+#   Fix the 'move back 3' card to no longer award $200
+#   Check to see if there is a bug when a player should be forced to pay bail, but does not have enough
+#   Make improvements to the timing of event recording
+# TODO
+#   Create a system to allow players to display information about each property
+#   Add a visual to display the dice roll for a game state (could be a little annoying)
+#   Improve font coloring for the game board
+#   Update the font for the event history
+#   Improve overall file structuring
+#       Implement more objects to increase fragmentation e.g. an auction object
+#       Have more methods built into the game controller so the objects just interact with methods rather than by accessing attributes
+#   Implement a system to allow you to move to the end of the turn?
+#   Implement a system to allow you to move to key game states?
+#   Improve the event history display to be scrollable/show all events for the turn (if more than 20)?
+
+
 class GameController:
     def __init__(self, num_players):
 
@@ -83,7 +101,7 @@ class GameController:
         if len(total_players) == 1:
             return True
         
-        if self.current_turn > 150:
+        if self.current_turn > 100:
             return True
 
         return False
@@ -233,6 +251,71 @@ class GameController:
         player_info, property_info = self.board.extract_game_state()
         self.game_states.append(GameState(player_info, property_info))
 
+    def hold_auction(self, property, seller=None):
+        def isBiddingComplete() -> bool:
+            bidding_players = [status for status in bidding_statuses.values() if status is True]
+
+            if len(bidding_players) == 1:
+                return True
+            else:
+                return False
+
+        def complete_auction():
+            self.record_event(current_winner, f"{current_winner} won the action for ${current_bid}")
+
+            if seller is None:
+                property.give_ownership(current_winner, current_bid)
+            else:
+                self.charge_player_money(current_winner, current_bid)
+                self.award_player_money(seller, current_bid)
+                property.exchange_ownership(new_owner=current_winner)
+
+                
+        bidding_statuses = ToolDict({self.players[player_num]: not self.players[player_num].bankrupt for player_num in self.turn_order})
+
+        if seller is not None:
+            bidding_statuses.set_value(key=seller, value=False)
+
+        current_bid = 10
+        current_winner = bidding_statuses.get_value_key(value=True)
+
+        if isBiddingComplete() is True:
+            complete_auction()
+            return
+
+        loops = 0
+
+        while True:
+            if loops > 200:
+                print("Auction not ending :(")
+
+            for player, player_bidding_status in bidding_statuses.items():
+
+                if player_bidding_status is False:
+                    continue
+
+                if player == current_winner:
+                    continue
+
+                if player.money < current_bid + 10:
+                    bidding_statuses.set_value(key=player, value=False)
+                    continue
+                
+                player_will_bid, player_bid = player.prompt_bid(property, current_bid)
+
+                if player_will_bid is False:
+                    bidding_statuses.set_value(player, False)
+                    continue
+
+                current_bid = player_bid
+                current_winner = player
+
+            loops += 1
+
+            if isBiddingComplete() is True:
+                complete_auction()
+                return
+
 
 class Board:
     def __init__(self, game_controller):
@@ -242,14 +325,10 @@ class Board:
         self.properties = {}
 
         self.chance_deck = []
-        self.community_chance_deck = []
+        self.community_chest_deck = []
 
-        for card_type in CHANCE_CARDS, COMMUNITY_CHEST_CARDS:
-
-            if card_type == CHANCE_CARDS:
-                deck_building = self.chance_deck
-            elif card_type == COMMUNITY_CHEST_CARDS:
-                deck_building = self.community_chance_deck
+        for card_type, deck_building in ((CHANCE_CARDS, self.chance_deck),
+                                         (COMMUNITY_CHEST_CARDS, self.community_chest_deck)):
 
             for card_action_type in card_type:
                 cards = card_type[card_action_type]
@@ -265,7 +344,7 @@ class Board:
                     deck_building.append(card)
 
         shuffle(self.chance_deck)
-        shuffle(self.community_chance_deck)
+        shuffle(self.community_chest_deck)
 
         TYPE_TO_CLASS_MAP = {
             "Go": Go,
@@ -335,7 +414,7 @@ class Board:
     
 
 class Player:
-    def __init__(self, game_controller, game_board, name: str, player_type: str="player", personality_type: str=""):
+    def __init__(self, game_controller: GameController, game_board: Board, name: str, player_type: str="player", personality_type: str=""):
         self.controller = game_controller
         self.game_board = game_board
 
@@ -457,14 +536,10 @@ class Player:
                 property.exchange_ownership(debtor)
 
         else:
-            raise Exception("Bankruptcy caused by non-rent source, cannot currently be handled.")
+            self.controller.record_event(self, "Auction started")
             for property in player_properties:
-                auction_winner, auction_price = property.auction_property()
+                self.controller.hold_auction(property, seller=self)
                 
-                property.exchange_ownership(auction_winner)
-
-                self.controller.charge_player_money(auction_winner, auction_price)
-
     def get_properties(self) -> list:
         """
         Returns a list of the Property classes for each property the player owns.
@@ -502,6 +577,9 @@ class Player:
             return will_pay
         else:
             pass  # TODO Let the player choose whether or not to pay bail
+
+    def prompt_bid(self, property: Property, current_bid: int) -> tuple:
+        return self.decision_maker.prompt_bid(property, current_bid)
 
     def __str__(self):
         if self.player_type == "player":

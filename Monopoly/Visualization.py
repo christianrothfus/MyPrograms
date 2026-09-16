@@ -280,7 +280,7 @@ class Interface:
 
         self.load_game_state()
 
-    def move_player_token(self, player_idx, new_game_state):
+    def move_player_token(self, player_idx: int, new_game_state):
         """
         This function moves each player's location to the correct position.
         """
