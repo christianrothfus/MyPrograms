@@ -38,7 +38,7 @@ class Label(tkTool):
 
         self.object = tk.Label(parent, text=text, **kwargs)
         self.object.place(relx=x, rely=y, relwidth=w, relheight=h)
-    
+
     def retitle(self, new_text):
         self.object.config(text=new_text)
 
@@ -48,8 +48,11 @@ class Label(tkTool):
     def anchor(self, direction: str):
         self.object.config(anchor=direction)
 
-    def wraptext(self, text_length: int):
+    def wrap_text(self, text_length: int):
         self.object.config(wraplength=text_length)
+
+    def recolor_text(self, color: str):
+        self.object.config(fg=color)
 
 
 class Button(tkTool):

@@ -8,42 +8,56 @@ from toolbox import GameEvent, GameRecord, GameState
 
 """
 This file holds the core classes that run and call other methods to run the whole program.
+Note: The FIXME, TODO, and CHANGES SINCE LAST UPDATE are for all of the files in this folder,
+not just this file.
 """
 
 # FIXME
 #   Figure out why sometimes the prompt_build bot function is causing a runtime error
-#   Fix the 'move back 3' card to no longer award $200
-#   Check to see if there is a bug when a player should be forced to pay bail, but does not have enough
 #   Make improvements to the timing of event recording
 # TODO
 #   Create a system to allow players to display information about each property
 #   Add a visual to display the dice roll for a game state (could be a little annoying)
-#   Improve font coloring for the game board
-#   Update the font for the event history
 #   Improve overall file structuring
 #       Implement more objects to increase fragmentation e.g. an auction object
 #       Have more methods built into the game controller so the objects just interact with methods rather than by accessing attributes
+#       Configure functions and such to be more consistent with taking objects as parameters e.g. update valid configuration to take a property instead of a property name
 #   Implement a system to allow you to move to the end of the turn?
 #   Implement a system to allow you to move to key game states?
 #   Improve the event history display to be scrollable/show all events for the turn (if more than 20)?
+#   Implement the ability to trade properties?
+
+# CHANGES SINCE LAST UDPATE
+#   Corrected the jail handling to force a user to leave on turn 3 even if they don't have a balance > 50
+#   Improved jail handling to check if a player wants to leave
+#   Updated the font for the event displays
+#   Fixed an error where drawing the 'move back 3' card would give money for passing go
+#   Added a game state record to when a player lands on the 'go to jail' space
+#   Changed the board display to have the ownership text in white for color sets where it was hard to read the owner
+#   Decided to focus the program to only support bots instead of planning to eventually support human players
+#   Added a get players method to the GameController class
 
 
 class GameController:
-    def __init__(self, num_players):
+    def __init__(self, num_players: int):
 
         self.current_turn = 1
 
         self.board = Board(self)
 
         self.players = {}
+
+        personality_types = ["aggressive", "passive", "balanced"]
         for player_num in range(1, num_players + 1):
-            personality_types = ["aggressive", "passive", "balanced"]
-            self.players[player_num] = Player(self, self.board, "player" + str(player_num), "bot", personality_types[player_num - 1])
+            player_name = "player" + str(player_num)
+            personality_type = personality_types[player_num - 1]
+
+            self.players[player_num] = Player(self, player_name, personality_type)
 
         self.game_states = []
 
-        self.records = {"money": GameRecord(self.players.values()),
-                        "properties": GameRecord(self.players.values())}
+        self.records = {"money": GameRecord(self.get_players()),
+                        "properties": GameRecord(self.get_players())}
 
         # TODO Make actual random turn ordering
         self.turn_order = list(range(1, num_players + 1))
@@ -62,7 +76,7 @@ class GameController:
         This function runs the game loop to play the game and record information.
         """
         while self.is_game_over() is False:
-            for player in self.players.values():
+            for player in self.get_players():
 
                 if player.bankrupt is True:
                     self.records["money"].record_data(player, None)
@@ -79,12 +93,10 @@ class GameController:
                 self.records["money"].record_data(player, player.money)
                 self.records["properties"].record_data(player, len(player.owned_properties))
 
-            # self.record_game_state()
-
             self.current_turn += 1
 
             if self.is_game_over() is True:
-                winning_players = [player for player in self.players.values() if player.bankrupt is False]
+                winning_players = [player for player in self.get_players() if player.bankrupt is False]
 
                 if len(winning_players) == 1:
                     winning_player = winning_players[0]
@@ -92,11 +104,8 @@ class GameController:
                 else:
                     self.record_event("All", "Tie - No winners", special_case=True)
 
-        # for record in self.records.values():
-            # graph_player_data(record.keys(), record.values(), hold_priority=False)
-
     def is_game_over(self) -> bool:
-        total_players = [player for player in self.players.values() if player.bankrupt is False]
+        total_players = [player for player in self.get_players() if player.bankrupt is False]
 
         if len(total_players) == 1:
             return True
@@ -112,27 +121,32 @@ class GameController:
     def get_house_counts(self, color: str) -> dict:
         return self.board.get_house_counts(color)
 
-    def valid_configuration(self, property_name: str, selling=True) -> bool:
+    def get_tile(self, tile_idx: int):
+        """
+        Returns the tile information from the given index.
+        """
+        return self.board.get_tile(tile_idx)
+
+    def valid_configuration(self, property: Property, selling=True) -> bool:
         """
         Determines whether the building/selling of a house is valid.\n
         Returns True if valid, False if not.
         """
-        properties = self.get_properties()
-        property = properties[property_name]
-
         property_color = property.set_color
         house_counts = self.get_house_counts(property_color)
+
+        buying = not selling
 
         if selling is True and property.num_houses == 0:
             if max(house_counts.values()) > 0:
                 return False
-        elif selling is False and property.num_houses == 5:
+        elif buying is True and property.num_houses == 5:
             return False
 
         if selling is True:
-            house_counts[property_name] -= 1
+            house_counts[property] -= 1
         else:
-            house_counts[property_name] += 1
+            house_counts[property] += 1
 
         max_trial_house_counts = max(house_counts.values())
         min_trial_house_counts = min(house_counts.values())
@@ -162,7 +176,7 @@ class GameController:
         if raw_destination_idx > 40:
             self.passed_go(player)
 
-        tile_visiting = self.board.board_tiles[destination_idx]
+        tile_visiting = self.get_tile(destination_idx)
         tile_type = tile_visiting.type
 
         player.position = destination_idx
@@ -171,7 +185,7 @@ class GameController:
         if tile_type == "utility" and tile_visiting.purchased is True:
             tile_parameters = (player, distance)
 
-        self.board.board_tiles[destination_idx].tile_entered(*tile_parameters)
+        tile_visiting.tile_entered(*tile_parameters)
 
         return player.jailed
 
@@ -180,7 +194,7 @@ class GameController:
 
         self.award_player_money(player, 200)
 
-    def charge_player_money(self, player, amount_due: int, debtor=None):
+    def charge_player_money(self, player, amount_due: int, debtor=None) -> bool:
         """
         This function charges a player money, and handles if they cannot pay or cannot pay yet
         """
@@ -193,15 +207,7 @@ class GameController:
                 player.initiate_bankruptcy(debtor)
                 return False
 
-            try:
-                player.decision_maker.prompt_sale(amount_due)
-            except KeyboardInterrupt:
-                for property in self.get_properties().values():
-                    if property.type == "property":
-                        print(f"{property.owner} - {property.name} - {property.num_houses} - {property.mortgaged}")
-
-                import sys
-                sys.exit()
+            player.decision_maker.prompt_undevelop(amount_due)
 
             self.record_event(player, f"Now has {player.money}, can make purchase")
 
@@ -210,8 +216,7 @@ class GameController:
 
         self.record_event(player, f"Balance: ${player.money + amount_due} -> ${player.money} (-{amount_due})")
 
-        if player.money < 0:
-            raise Exception("Player has negative money. Something needs fixed!")
+        return True
 
     def award_player_money(self, player, amount_awarded: int):
         player.money += amount_awarded
@@ -219,7 +224,7 @@ class GameController:
 
         self.record_event(player, f"Balance: ${player.money - amount_awarded} -> ${player.money} (+{amount_awarded})")
 
-    def transport_player(self, player, destination, earns_go_money: bool=True):
+    def transport_player(self, player, destination: int, earns_go_money: bool=True):
         self.record_event(player, f"Transporting player to {destination}")
 
         player_location = player.position
@@ -229,7 +234,9 @@ class GameController:
                 self.passed_go(player)
         
         player.position = destination
-        self.board.board_tiles[destination].tile_entered(player)
+
+        tile_destination = self.get_tile(destination)
+        tile_destination.tile_entered(player)
 
     def jail_player(self, player):
         self.record_event(player, f"{player.name} was jailed")
@@ -283,12 +290,7 @@ class GameController:
             complete_auction()
             return
 
-        loops = 0
-
         while True:
-            if loops > 200:
-                print("Auction not ending :(")
-
             for player, player_bidding_status in bidding_statuses.items():
 
                 if player_bidding_status is False:
@@ -310,15 +312,25 @@ class GameController:
                 current_bid = player_bid
                 current_winner = player
 
-            loops += 1
-
             if isBiddingComplete() is True:
                 complete_auction()
                 return
 
+    def get_players(self) -> list:
+        return list(self.players.values())
+
+    def get_chance_deck(self) -> list:
+        """
+        Returns the list containing the cards in the chance deck.
+        """
+        return self.board.get_chance_deck()
+
+    def get_community_chance_deck(self) -> list:
+        return self.board.get_community_chance_deck()
+
 
 class Board:
-    def __init__(self, game_controller):
+    def __init__(self, game_controller: GameController):
         self.controller = game_controller
 
         self.board_tiles = {}
@@ -371,16 +383,27 @@ class Board:
                 self.properties[tile_name] = self.board_tiles[tile_number]
 
     def get_house_counts(self, set_color: str) -> dict:
+        """
+        This function creates and returns a dictionary where each key is a property, and each value is how many properties that property has.
+        """
         set_names = DEED_NAMES["property"][set_color]
+        set_properties = [self.properties[property_name] for property_name in set_names]
 
         house_counts = {}
 
-        for property_name in set_names:
-            property_house_count = self.properties[property_name].num_houses
-
-            house_counts[property_name] = property_house_count
+        for property in set_properties:
+            house_counts[property] = property.num_houses
 
         return house_counts
+
+    def get_tile(self, tile_idx: int):
+        return self.board_tiles[tile_idx]
+
+    def get_chance_deck(self) -> list:
+        return self.chance_deck
+
+    def get_community_chance_deck(self) -> list:
+        return self.community_chest_deck
 
     def extract_game_state(self) -> tuple:
         """
@@ -388,7 +411,7 @@ class Board:
         """
         player_holder, property_holder = [], []
         
-        for player in self.controller.players.values():
+        for player in self.controller.get_players():
 
             # TODO Add the get out of jail free cards, bankrupt status, and maybe net worth
             player_info = {"name": str(player),
@@ -411,20 +434,17 @@ class Board:
             property_holder.append(property_info)
         
         return player_holder, property_holder
-    
+
 
 class Player:
-    def __init__(self, game_controller: GameController, game_board: Board, name: str, player_type: str="player", personality_type: str=""):
+    def __init__(self, game_controller: GameController, name: str, personality_type: str=""):
         self.controller = game_controller
-        self.game_board = game_board
 
         self.name = name
         self.bankrupt = False
 
-        self.decision_maker = None
-        self.player_type = player_type
-        if self.player_type == "bot":
-            self.decision_maker = SimpleBot(self.controller, self, personality_type)
+        self.personality_type = personality_type
+        self.decision_maker = SimpleBot(self.controller, self, personality_type)
 
         self.money = 1500
         self.net_worth = self.money
@@ -465,16 +485,21 @@ class Player:
             self.controller.record_event(self, f"Rolled {dice_sum} ({d1}, {d2})")
 
             if self.jailed is True:
+
+                wants_to_leave = self.prompt_bail()
                 
-                # paying_bail = prompt_bail()  TODO Needs to figure out if the player wants to leave jail
+                if self.turns_in_jail == 2:
 
-                if self.get_out_of_jail_cards > 0:
-                    self.use_get_out_of_jail_card()
+                    if self.get_out_of_jail_cards > 0:
+                        self.use_get_out_of_jail_card()
+                    else:
+                        self.pay_bail()
+                
+                elif wants_to_leave is True:
 
-                elif self.money >= 50:
-                    paying_bail = self.prompt_bail()
-
-                    if paying_bail:
+                    if self.get_out_of_jail_cards > 0:
+                        self.use_get_out_of_jail_card()
+                    else:
                         self.pay_bail()
 
                 elif d1 == d2:
@@ -496,8 +521,6 @@ class Player:
 
             self.controller.record_game_state()
 
-            # self.controller.record_game_state()
-
             if self.bankrupt is True:
                 turn_complete = True
                 self.controller.record_event(self, "Went bankrupt, turn is over")
@@ -515,7 +538,7 @@ class Player:
 
         if self.bankrupt is False:
             self.controller.record_event(self, "Considering building properties")
-            self.decision_maker.prompt_build()
+            self.decision_maker.prompt_develop()
             self.decision_maker.prompt_unmortgage()
             # TODO Give time to trade
         
@@ -539,7 +562,7 @@ class Player:
             self.controller.record_event(self, "Auction started")
             for property in player_properties:
                 self.controller.hold_auction(property, seller=self)
-                
+    
     def get_properties(self) -> list:
         """
         Returns a list of the Property classes for each property the player owns.
@@ -558,35 +581,48 @@ class Player:
         self.jailed = False
 
     def use_get_out_of_jail_card(self) -> None:
+        """
+        This function represents the player using a get out of jail free card and adjusts the attributes accordingly.
+        """
         self.controller.record_event(self, "Using get out of jail free card")
 
         self.get_out_of_jail_cards -= 1
         self.jailed = False
 
-    def prompt_purchase(self, property) -> bool:
-        if self.player_type == "bot":
-            will_purchase = self.decision_maker.prompt_purchase(property)
-        else:
-            pass  # TODO Let the player choose whether or not to buy the property
+    def prompt_purchase(self, property: Property) -> bool:
+        """
+        Prompts the player to see if they would like to purchase the passed property.
+        """
+        return self.decision_maker.prompt_purchase(property)
 
-        return will_purchase
+    def prompt_develop(self):
+        """
+        Prompt's the player to develop properties.
+        """
+        self.decision_maker.prompt_develop()
+
+    def prompt_undevelop(self, money_due: int):
+        """
+        Prompts the player to undevelop properties to generate money to fund an outstanding debt.
+        """
+        self.decision_maker.prompt_undevelop(money_due)
 
     def prompt_bail(self) -> bool:
-        if self.player_type == "bot":
-            will_pay = self.decision_maker.prompt_bail()
-            return will_pay
-        else:
-            pass  # TODO Let the player choose whether or not to pay bail
+        """
+        Returns a boolean representing whether or not the player wants to leave jail.
+        """
+        return self.decision_maker.prompt_bail()
 
     def prompt_bid(self, property: Property, current_bid: int) -> tuple:
+        """
+        Calls the underlying bot's prompt bid function.
+        Returns a tuple of shape (bool, int | None).
+        The boolean represents whether the bot will bid, and what the bot will bid as an integer, or None if the bot won't bid.
+        """
         return self.decision_maker.prompt_bid(property, current_bid)
 
     def __str__(self):
-        if self.player_type == "player":
-            return self.name
-        elif self.player_type == "bot":
-            personality = self.decision_maker.personality
-            return personality[0].upper()
+        return self.personality_type[0].upper()
 
 
 

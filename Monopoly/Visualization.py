@@ -113,13 +113,20 @@ class Interface:
                     property_info = DEED_INFORMATION[tile_type][property_name]
                     property_color = property_info["set color"]
 
-                    parent_tile.children.append(Label(parent_tile.object, "", frame_x, frame_y, frame_width, frame_height))
-                    parent_tile.children[0].recolor(property_color)
+                    tile_building = Label(parent_tile.object, "", frame_x, frame_y, frame_width, frame_height)
+
+                    parent_tile.children.append(tile_building)
+                    tile_building.recolor(property_color)
+
+                    if property_color in ("brown", "black", "blue", "green"):
+                        tile_building.recolor_text("white")
                 
                 else:
-                    parent_tile.children.append(Label(parent_tile.object, tile_name))
-                    parent_tile.children[0].recolor("pink")
-
+                    tile_building = Label(parent_tile.object, tile_name)
+                    tile_building.recolor("pink")
+                    
+                    parent_tile.children.append(tile_building)
+                    
                 x += iter_x
                 y += iter_y
                 tile_number += 1
@@ -154,6 +161,9 @@ class Interface:
             frame.recolor("black")
             frame.set_border(1)
 
+        for event_distplay in event_history_displays:
+            event_distplay.set_font("Arial", 12)
+
         self.window.update()
         window_size = self.window.winfo_width()
         text_length = int(window_size * 0.15)
@@ -161,7 +171,7 @@ class Interface:
         for label in event_history_displays:
             label.justify("left")
             label.anchor("w")
-            label.wraptext(text_length)
+            label.wrap_text(text_length)
 
         self.tool_objects["state label"] = state_label
         self.tool_objects["state incrementer"] = state_incrementer
@@ -172,7 +182,7 @@ class Interface:
         self.tool_objects["go to state entry"] = go_to_state_entry
         self.tool_objects["go to state button"] = go_to_state_button
 
-        # Creating the objects that need an object for each player.
+        # Creating the objects that have an instance for each player
         players = self.game_states[0].players
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]

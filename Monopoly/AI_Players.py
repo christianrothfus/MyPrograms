@@ -76,7 +76,6 @@ PERSONALITY_DATA_MAP = {
 }
 
 
-
 class SimpleBot:
     def __init__(self, game_controller, player, personality: str):
         self.controller = game_controller
@@ -169,7 +168,7 @@ class SimpleBot:
         self.controller.record_event(self.player, f"${perceived_property_value} < ${property.price} -> will not purchase.")
         return False
 
-    def prompt_build(self):
+    def prompt_develop(self):
         """
         Prompts a player to see if they would like to build and houses, and goes through the process if they .
         """
@@ -285,7 +284,7 @@ class SimpleBot:
             for property_name in names_upgrading:
                 properties[property_name].try_build_house()
 
-    def prompt_sale(self, money_due: int):
+    def prompt_undevelop(self, money_due: int):
         """
         Prompts a user to sell houses and/or mortgage properties to fund an outstanding debt.
         """

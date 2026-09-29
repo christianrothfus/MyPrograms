@@ -23,6 +23,7 @@ class Go(SpecialTile):
 class Chance(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Chance", name)
+        self.deck = self.controller.get_chance_deck()
 
     def tile_entered(self, player):
         self.draw_chance_card(player)
@@ -30,29 +31,28 @@ class Chance(SpecialTile):
     def draw_chance_card(self, player):
         self.controller.record_event(player, "Drew a chance card")
 
-        chance_deck = self.controller.board.chance_deck
-
-        card_drawn = chance_deck.pop()
+        card_drawn = self.deck.pop()
         card_drawn.take_card_action(player)
 
-        chance_deck.insert(0, card_drawn)
+        self.deck.insert(0, card_drawn)
 
 
 class CommunityChest(SpecialTile):
     def __init__(self, game_controller, name):
         super().__init__(game_controller, "Community Chest", name)
+
+        self.deck = self.controller.get_community_chest_deck()
     
     def tile_entered(self, player):
         self.draw_community_chest_card(player)
 
     def draw_community_chest_card(self, player):
         self.controller.record_event(player, "Drew a community chest card")
-        community_chest_deck = self.controller.board.community_chest_deck
 
-        card_drawn = community_chest_deck.pop()
+        card_drawn = self.deck.pop()
         card_drawn.take_card_action(player)
 
-        community_chest_deck.insert(0, card_drawn)
+        self.deck.insert(0, card_drawn)
 
 
 class Tax(SpecialTile):
@@ -88,6 +88,7 @@ class ToJail(SpecialTile):
         super().__init__(game_controller, "Go to jail", name)
     
     def tile_entered(self, player):
+        self.controller.record_game_state()
         self.controller.jail_player(player)
 
 
@@ -184,7 +185,7 @@ class Deed:
             return
 
         if self.monopolized is True:
-            if self.controller.valid_configuration(self.name, selling=True) is False:
+            if self.controller.valid_configuration(self, selling=True) is False:
                 self.controller.record_event(self.owner, f"Cannot mortgage a property when siblings have a house")
                 return
 
@@ -340,7 +341,7 @@ class Property(Deed):
         if self.owner.money - self.house_price < self.owner.decision_maker.minimum_reserve:
             return
 
-        if self.controller.valid_configuration(self.name, selling=False) is True:
+        if self.controller.valid_configuration(self, selling=False) is True:
             self.controller.record_event(self.owner, f"House built on {self.name} ({self.num_houses} -> {self.num_houses + 1})")
 
             self.controller.charge_player_money(self.owner, self.house_price)
@@ -359,7 +360,7 @@ class Property(Deed):
         if self.monopolized is False:
             return
 
-        if self.controller.valid_configuration(self.name, selling=True) is True:
+        if self.controller.valid_configuration(self, selling=True) is True:
             self.controller.record_event(self.owner, f"House sold on {self.name} ({self.num_houses} -> {self.num_houses - 1})")
 
             self.controller.award_player_money(self.owner, self.house_price // 2)
@@ -483,7 +484,7 @@ class Card:
         if destination < 0:
             destination += 40
 
-        self.controller.transport_player(player, destination)
+        self.controller.transport_player(player, destination, earns_go_money=False)
 
     def fee_drawn(self, player):
         amount_due = self.action_parameter
