@@ -75,6 +75,10 @@ class Button(tkTool):
     def assign_command(self, button_function):
         self.object.config(command=button_function)
 
+    def recolor_text(self, color: str):
+        self.object.config(fg=color)
+
+
 
 class Entry(tkTool):
     """

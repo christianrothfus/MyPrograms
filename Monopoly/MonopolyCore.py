@@ -28,15 +28,11 @@ not just this file.
 #   Implement the ability to trade properties?
 
 # CHANGES SINCE LAST UDPATE
-#   Corrected the jail handling to force a user to leave on turn 3 even if they don't have a balance > 50
-#   Improved jail handling to check if a player wants to leave
-#   Updated the font for the event displays
-#   Fixed an error where drawing the 'move back 3' card would give money for passing go
-#   Added a game state record to when a player lands on the 'go to jail' space
-#   Changed the board display to have the ownership text in white for color sets where it was hard to read the owner
-#   Decided to focus the program to only support bots instead of planning to eventually support human players
-#   Added a get players method to the GameController class
-
+#   Fragmented the function that initializes the tools for visualization
+#   Added the ability to click on a deed's color label to have it display the property's information in the deed card frame on the bottom left.
+#   Add a get tile method to the game controller and board class that allows retrieval from a given tile index
+#   Added the ability to recolor a tkinter button's text through a tktool method
+#   Fixed small errors and updated some variable names
 
 class GameController:
     def __init__(self, num_players: int):
@@ -325,8 +321,14 @@ class GameController:
         """
         return self.board.get_chance_deck()
 
-    def get_community_chance_deck(self) -> list:
-        return self.board.get_community_chance_deck()
+    def get_community_chest_deck(self) -> list:
+        return self.board.get_community_chest_deck()
+
+    def get_tile(self, tile_idx: int):
+        """
+        Returns the game class from the underlying game board relating to the game tile at the passed index.
+        """
+        return self.board.get_tile(tile_idx)
 
 
 class Board:
@@ -371,12 +373,19 @@ class Board:
             "Free Parking": FreeParking
         }
 
-        for tile_number in POSITION_TO_TILE_MAPPING:
+        for tile_number in range(40):
             tile_type = POSITION_TO_TILE_MAPPING[tile_number]["type"]
             tile_name = POSITION_TO_TILE_MAPPING[tile_number]["name"]
             tile_class = TYPE_TO_CLASS_MAP[tile_type]
 
             class_parameters = (self.controller, tile_name)
+
+            if tile_type == "Chance":
+                class_parameters = (self.controller, self.chance_deck, tile_name)
+
+            if tile_type == "Community Chest":
+                class_parameters = (self.controller, self.community_chest_deck, tile_name)
+
             self.board_tiles[tile_number] = tile_class(*class_parameters)
 
             if tile_type in ("property", "railroad", "utility"):
@@ -402,7 +411,7 @@ class Board:
     def get_chance_deck(self) -> list:
         return self.chance_deck
 
-    def get_community_chance_deck(self) -> list:
+    def get_community_chest_deck(self) -> list:
         return self.community_chest_deck
 
     def extract_game_state(self) -> tuple:
@@ -434,6 +443,12 @@ class Board:
             property_holder.append(property_info)
         
         return player_holder, property_holder
+
+    def get_tile(self, tile_idx: int):
+        """
+        Returns the game class relating to the game tile at the passed index.
+        """
+        return list(self.board_tiles.values())[tile_idx]
 
 
 class Player:

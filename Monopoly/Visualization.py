@@ -77,8 +77,11 @@ class Interface:
 
             x, y = root_x, root_y
 
-            self.tiles.append(Frame(board_frame.object, x, y, corner_size, corner_size))
-            self.tiles[tile_number].recolor("gray")
+            corner_tile = Frame(board_frame.object, x, y, corner_size, corner_size)
+            corner_tile.recolor("gray")
+
+            self.tiles.append(corner_tile)
+            tile_number += 1
 
             if side_idx == 0:
                 x -= tile_width
@@ -89,8 +92,6 @@ class Interface:
             elif side_idx == 3:
                 y += corner_size
 
-            tile_number += 1
-
             if side_idx % 2 == 0:
                 tile_x_length, tile_y_length = tile_width, tile_height
             elif side_idx % 2 == 1:
@@ -98,14 +99,12 @@ class Interface:
 
             # This loop builds the tiles between the corners
             for _ in range(9):
-                
-                self.tiles.append(Frame(board_frame.object, x, y, tile_x_length, tile_y_length))
+                tile_building = Frame(board_frame.object, x, y, tile_x_length, tile_y_length)
+                self.tiles.append(tile_building)
 
                 tile_info = POSITION_TO_TILE_MAPPING[tile_number]
                 tile_type = tile_info["type"]
                 tile_name = tile_info["name"]
-                
-                parent_tile = self.tiles[tile_number]
 
                 if tile_type in ("property", "railroad", "utility"):
                     property_name = tile_info["name"]
@@ -113,19 +112,21 @@ class Interface:
                     property_info = DEED_INFORMATION[tile_type][property_name]
                     property_color = property_info["set color"]
 
-                    tile_building = Label(parent_tile.object, "", frame_x, frame_y, frame_width, frame_height)
+                    tile_color_label = Button(tile_building.object, "", frame_x, frame_y, frame_width, frame_height)
+                    tile_color_label.assign_command(lambda x=tile_number: self.load_deed_card(x))
+                    tile_color_label.set_border(0)
 
-                    parent_tile.children.append(tile_building)
-                    tile_building.recolor(property_color)
+                    tile_building.children.append(tile_color_label)
+                    tile_color_label.recolor(property_color)
 
                     if property_color in ("brown", "black", "blue", "green"):
-                        tile_building.recolor_text("white")
+                        tile_color_label.recolor_text("white")
                 
                 else:
-                    tile_building = Label(parent_tile.object, tile_name)
-                    tile_building.recolor("pink")
+                    tile_color_label = Label(tile_building.object, tile_name)
+                    tile_color_label.recolor("pink")
                     
-                    parent_tile.children.append(tile_building)
+                    tile_building.children.append(tile_color_label)
                     
                 x += iter_x
                 y += iter_y
@@ -135,24 +136,39 @@ class Interface:
         """
         This function initializes the buttons and labels that are used in the game visualization.
         """
-        state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.075, 0.1, 0.1, 0.05)
+        self.initialize_state_objects()
+        self.initialize_event_objects()
+        self.initialize_deed_card_objects()
+        self.initialize_player_objects()
 
-        go_to_state_entry = Entry(self.window, "Hello", 0.075, 0.225, 0.1, 0.05)
+    def initialize_state_objects(self):
+        state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.05, 0.1, 0.1, 0.05)
+        state_label.set_font("Times New Roman", 13)
+
+        go_to_state_entry = Entry(self.window, "Hello", 0.05, 0.225, 0.1, 0.05)
         go_to_state_entry.set_text("Input a state number to go to")
         go_to_state_entry.set_font("Times New Roman", 10)
 
-        go_to_state_button = Button(self.window, "Go to selected state", 0.075, 0.275, 0.1, 0.05)
+        go_to_state_button = Button(self.window, "Go to selected state", 0.05, 0.275, 0.1, 0.05)
         go_to_state_button.assign_command(self.load_entry_game_state)
         go_to_state_button.set_font("Times New Roman", 13)
 
-        state_incrementer = Button(self.window, "Increment\nState", 0.125, 0.155, 0.05, 0.05)
+        state_incrementer = Button(self.window, "Increment\nState", 0.1, 0.155, 0.05, 0.05)
         state_incrementer.assign_command(self.increment_game_state)
         state_incrementer.set_font("Times New Roman", 13)
 
-        state_decrementer = Button(self.window, "Decrement\nState", 0.075, 0.155, 0.05, 0.05)
+        state_decrementer = Button(self.window, "Decrement\nState", 0.05, 0.155, 0.05, 0.05)
         state_decrementer.assign_command(self.decrement_game_state)
         state_decrementer.set_font("Times New Roman", 13)
 
+        self.tool_objects["state label"] = state_label
+        self.tool_objects["state incrementer"] = state_incrementer
+        self.tool_objects["state decrementer"] = state_decrementer
+
+        self.tool_objects["go to state entry"] = go_to_state_entry
+        self.tool_objects["go to state button"] = go_to_state_button
+
+    def initialize_event_objects(self):
         event_history_outer_frame = Frame(self.window, 0.825, 0.1, 0.15, 0.8)
         event_history_inner_frames = [Frame(event_history_outer_frame.object, 0, i/20, 1, 0.05) for i in range(20)]
         event_history_displays = [Label(event_history_inner_frames[i].object, "") for i in range(20)]
@@ -173,16 +189,42 @@ class Interface:
             label.anchor("w")
             label.wrap_text(text_length)
 
-        self.tool_objects["state label"] = state_label
-        self.tool_objects["state incrementer"] = state_incrementer
-        self.tool_objects["state decrementer"] = state_decrementer
         self.tool_objects["event history outer frame"] = event_history_outer_frame
         self.tool_objects["event history inner frames"] = event_history_inner_frames
         self.tool_objects["event history displays"] = event_history_displays
-        self.tool_objects["go to state entry"] = go_to_state_entry
-        self.tool_objects["go to state button"] = go_to_state_button
 
-        # Creating the objects that have an instance for each player
+    def initialize_deed_card_objects(self):
+        """
+        This function creates the objects that display information about a selected property.
+        It creates objects that display the property's color, rent, etc.
+        """
+        deed_frame = Frame(self.window, 0.025, 0.6, 0.15, 0.3)
+        deed_color_label = Label(deed_frame.object, "", 0, 0, 1, 0.2)
+        deed_info_frames = [Frame(deed_frame.object, 0, 0.2 + i * 0.8/9, 1, 0.8/9) for i in range(9)]
+        deed_info_labels = [Label(deed_info_frames[i].object, "Rent: ") for i in range(9)]
+
+        deed_frame.set_border(2)
+
+        deed_color_label.set_font("Times New Roman", 15)
+
+        for frame in deed_info_frames:
+            frame.recolor("black")
+            frame.set_border(1)
+
+        for label in deed_info_labels:
+            label.anchor("w")
+            label.set_font("Arial", 14)
+
+        self.tool_objects["deed card"] = deed_frame
+        self.tool_objects["deed card color"] = deed_color_label
+        self.tool_objects["deed info frames"] = deed_info_frames
+        self.tool_objects["deed info labels"] = deed_info_labels
+
+    def initialize_player_objects(self):
+        """
+        This function creates the objects that display player information.
+        Specifically, it creates a token for each player that shows their position, as well as a label that displays their funds.
+        """
         players = self.game_states[0].players
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]
@@ -193,13 +235,76 @@ class Interface:
             self.player_tokens[player_name] = token_frame, player_token
 
 
-            fund_display_x, fund_display_y = 0.075, 0.375 + 0.075 * player_idx
+            fund_display_x, fund_display_y = 0.05, 0.375 + 0.075 * player_idx
             player_bank_value = players[player_idx]["money"]
             player_fund_display = Label(self.window, f"{player_name}: ${player_bank_value}", fund_display_x, fund_display_y, 0.1, 0.05)
             self.player_funds_displays[player_name] = player_fund_display
 
             player_fund_display.set_font("Times New Roman", 13)
 
+    def load_deed_card(self, tile_number):
+        tile_info = POSITION_TO_TILE_MAPPING[tile_number]
+        deed_type = tile_info["type"]
+        deed_name = tile_info["name"]
+
+        deed_info = DEED_INFORMATION[deed_type][deed_name]
+        deed_color = deed_info["set color"]
+        mortgage_value = deed_info["price"] // 2
+
+        deed_card = self.tool_objects["deed card color"]
+        deed_info_labels = self.tool_objects["deed info labels"]
+
+        deed_card.recolor(deed_color)
+        deed_card.retitle(deed_name)
+
+        if deed_color in ("brown", "black", "blue", "green"):
+            deed_card.recolor_text("white")
+        else:
+            deed_card.recolor_text("black")
+
+        if deed_type == "property":
+            rent_values = deed_info["rent"]
+
+            house_price = deed_info["house price"]
+
+            label_texts = [ f"Rent: {rent_values[0]}",
+                            f"With color set: {rent_values[0] * 2}",
+                            f"1 House: {rent_values[1]}",
+                            f"2 Houses: {rent_values[2]}",
+                            f"3 Houses: {rent_values[3]}",
+                            f"4 Houses: {rent_values[4]}",
+                            f"Hotel: {rent_values[5]}",
+                            f"House Price: {house_price}",
+                            f"Mortgage Value: {mortgage_value}"  ]
+
+        elif deed_type == "railroad":
+
+            label_texts = [ f""
+                            f"1 Railroad: 25",
+                            f"2 Railroads: 50",
+                            f"3 Railroads: 100",
+                            f"4 Railroads: 200",
+                            f"",
+                            f"",
+                            f"",
+                            f"Mortgage Value: {mortgage_value}"  ]
+
+        elif deed_type == "utility":
+
+            label_texts = [ f"",
+                            f"1 Utility: 4 * Dice Roll",
+                            f"2 Utilities: 10 * Dice Roll",
+                            f"",
+                            f"",
+                            f"",
+                            f"",
+                            f"",
+                            f"Mortgage Value: {mortgage_value}"]
+
+        for label_idx in range(9):
+            current_label_text = label_texts[label_idx]
+            deed_info_labels[label_idx].retitle(current_label_text)
+    
     def increment_game_state(self):
         self.active_state += 1
 

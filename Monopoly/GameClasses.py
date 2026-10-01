@@ -21,9 +21,9 @@ class Go(SpecialTile):
 
 
 class Chance(SpecialTile):
-    def __init__(self, game_controller, name):
+    def __init__(self, game_controller, chance_deck, name):
         super().__init__(game_controller, "Chance", name)
-        self.deck = self.controller.get_chance_deck()
+        self.deck = chance_deck
 
     def tile_entered(self, player):
         self.draw_chance_card(player)
@@ -38,11 +38,11 @@ class Chance(SpecialTile):
 
 
 class CommunityChest(SpecialTile):
-    def __init__(self, game_controller, name):
+    def __init__(self, game_controller, community_chest_deck, name):
         super().__init__(game_controller, "Community Chest", name)
 
-        self.deck = self.controller.get_community_chest_deck()
-    
+        self.deck = community_chest_deck
+
     def tile_entered(self, player):
         self.draw_community_chest_card(player)
 
