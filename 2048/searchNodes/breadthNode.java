@@ -4,6 +4,8 @@ import gameClasses.board;
 import gameClasses.tile;
 import heuristics.abstractHeuristic;
 
+// This nodes searches all 
+
 public class breadthNode extends abstractNode {
 
     public breadthNode(board leafState, int depth, int maxDepth, abstractHeuristic heuristic) {
@@ -33,18 +35,19 @@ public class breadthNode extends abstractNode {
 
     // Determines the value for the node by either using a heuristic or evaluating the value of it's children
     public float calculateValue() {
-        if (this.depth == maxDepth) {
+        if (this.depth == maxDepth || rootState.gameIsOver() == true) {
             return heuristic.calculateValue(rootState);
         }
 
         float minimaxScore = -1000;
 
         for (String moveKey : childNodes.keySet()) {
-            float moveScore = calculateAverageChildValue(childNodes.get(moveKey));
+            // float moveScore = calculateAverageChildValue(childNodes.get(moveKey));
+            float moveScore = calculateWorstChildAverage(childNodes.get(moveKey), 7);
 
             if (moveScore > minimaxScore) {
                 minimaxScore = moveScore;
-                setRecommendation(moveKey);
+                if (this.depth == 0) {setRecommendation(moveKey);}
             }
         }
 

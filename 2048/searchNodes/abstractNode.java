@@ -22,10 +22,10 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     public board getState() {return this.rootState;}
     
     public float getStateValue() {return this.nodeValue;}
-    public void setStateValue(float newValue) {this.nodeValue = newValue;}
+    protected void setStateValue(float newValue) {this.nodeValue = newValue;}
 
     public String getRecommendation() {return this.nodeRecommendation;}
-    public void setRecommendation(String recommendedMove) {this.nodeRecommendation = recommendedMove;}
+    protected void setRecommendation(String recommendedMove) {this.nodeRecommendation = recommendedMove;}
 
     public void createChildBranches() {
         if (rootState.slideUpIsValid() == true) {
