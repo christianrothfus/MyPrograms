@@ -75,22 +75,21 @@ PERSONALITY_DATA_MAP = {
     }
 }
 
-
 class SimpleBot:
     def __init__(self, game_controller, player, personality: str):
         self.controller = game_controller
         self.player = player
 
         self.personality = personality
-        self.personality_data = PERSONALITY_DATA_MAP[personality]
+        personality_data = PERSONALITY_DATA_MAP[personality]
 
-        self.availability_factor = self.personality_data["availability factor"]
-        self.chase_factor = self.personality_data["chase factor"]
-        self.deterrent_factor = self.personality_data["deterrent factor"]
+        self.availability_factor = personality_data["availability factor"]
+        self.chase_factor = personality_data["chase factor"]
+        self.deterrent_factor = personality_data["deterrent factor"]
 
-        self.house_weights = self.personality_data["house weights"]
+        self.house_weights = personality_data["house weights"]
 
-        self.minimum_reserve = self.personality_data["minimum reserve"]
+        self.minimum_reserve = personality_data["minimum reserve"]
 
     def calculate_perceived_value(self, property, record_value: bool=True) -> float | int:
         """
@@ -121,7 +120,7 @@ class SimpleBot:
 
 
         all_players = self.controller.players.values()
-        other_player_properties = []
+        opponent_properties = []
 
         for player in all_players:
             if player == self.player:
@@ -130,14 +129,14 @@ class SimpleBot:
             if player.owned_properties == []:
                 continue
 
-            other_player_properties.extend(player.owned_properties)
+            opponent_properties.extend(player.owned_properties)
 
 
         owned_by_self, owned_by_others, set_total = 0, 0, len(property_set_names)
         for property_name in property_set_names:
             if property_name in self.player.owned_properties:
                 owned_by_self += 1
-            elif property_name in other_player_properties:
+            elif property_name in opponent_properties:
                 owned_by_others += 1
 
         owned_by_none = set_total - owned_by_self - owned_by_others
@@ -168,15 +167,42 @@ class SimpleBot:
         self.controller.record_event(self.player, f"${perceived_property_value} < ${property.price} -> will not purchase.")
         return False
 
-    def prompt_develop(self):
+    def prompt_trade(self):
+        pass
+
+    def prompt_bail(self) -> bool:
         """
-        Prompts a player to see if they would like to build and houses, and goes through the process if they .
+        This function prompts the player to see if they would like to attempt to leave jail.
         """
+        # TODO Build in the choice to specifically choose between paying and saving the get out of jail card?
+
+        def wants_to_leave() -> bool:
+            pass  # TODO determine if the player is in a game state where they would prefer to stay in jail 
+                  # e.g. all properties purchased
+
+        if wants_to_leave() is False:
+            return False
+        
+        return True
+
+    def prompt_bid(self, property, current_bid: int) -> tuple:
+        """
+        This function prompts the bot to bid on a property.
+        The returned tuple is of the shape (x, y) where x is a boolean representing if it will bid,
+        and y is an integer representing how much they will bid (or None if it will not bid).
+        """
+        perceived_value = self.calculate_perceived_value(property, record_value=False)
+
+        if perceived_value >= current_bid + 10:
+            return True, current_bid + 10
+
+        return False, None
+
+    def get_monopolized_sets(self) -> list:
         checked_colors = []
         set_statuses = {color: None for color in DEED_NAMES["property"]}
 
         player_properties = self.player.get_properties()
-        properties = self.controller.get_properties()
 
         # Determining which colors are monopolized
         for property in player_properties:
@@ -193,108 +219,14 @@ class SimpleBot:
         
         monopolized_sets = [color for color in set_statuses if set_statuses[color] == True]
 
-        if len(monopolized_sets) == 0:  # The player has not monopolized any sets
-            return
+        return monopolized_sets
 
-        if len(monopolized_sets) == 1:  # The player has monopolized exactly 1 set
-            set_upgrading = monopolized_sets[0]
-            names_upgrading = DEED_NAMES["property"][set_upgrading]
-
-        elif len(monopolized_sets) > 1:  # The player has monopolized more than 1 set
-            set_found = False
-
-            # Checking if there is already a set partially upgraded
-            # TODO If there is more than 1 set partially upgraded, which set to continue upgrading
-            # TODO If there are two sets partially upgraded, have the bot sell houses on one to upgrade the other
-            for monopolized_color in monopolized_sets:
-                set_names = DEED_NAMES["property"][monopolized_color]
-
-                for name in set_names:
-                    if properties[name].num_houses in (1, 2, 3, 4):
-                        set_upgrading = monopolized_color
-                        names_upgrading = DEED_NAMES["property"][set_upgrading]
-                        
-                        set_found = True
-                
-                if set_found:
-                    break
-
-            # Deciding which set to upgrade if there are multiple options
-            if set_found is False:
-
-                set_options = ToolDict()
-
-                for monopolized_color in monopolized_sets:
-                    set_names = DEED_NAMES["property"][monopolized_color]
-                    property_checking = set_names[0]
-
-                    if properties[property_checking].num_houses == 0:
-                        house_price = DEED_INFORMATION["property"][property_checking]["house price"]
-
-                        set_options.add(monopolized_color, house_price)
-
-                if self.personality == "aggressive":  # Builds the most expensive houses
-                    most_expensive_color = set_options.get_max_value_key()
-
-                    set_upgrading = most_expensive_color
-
-                elif self.personality == "passive":  # Builds the cheapest houses
-                    cheapest_color = set_options.get_min_value_key()
-
-                    set_upgrading = cheapest_color
-
-                elif self.personality == "balanced":  # Builds houses to maximize rent once done
-                    money_to_spend = self.player.money - self.minimum_reserve
-
-                    max_rent = 0
-                    best_color = None
-
-                    for color in monopolized_sets:
-                        set_names = DEED_NAMES["property"][color]
-                        set_size = len(set_names)
-
-                        house_price = DEED_INFORMATION["property"][set_names[0]]["house price"]
-
-                        buyable_houses = money_to_spend // house_price // set_size
-                        if buyable_houses > 5:
-                            buyable_houses = 5
-
-                        attainable_rent = DEED_INFORMATION["property"][set_names[0]]["rent"][buyable_houses]
-
-                        if attainable_rent > max_rent:
-                            max_rent = attainable_rent
-                            best_color = color
-                    
-                    set_upgrading = best_color
-        self.controller.record_event(self.player, f"Chose {set_upgrading} out of {monopolized_sets}")
-
-        names_upgrading = DEED_NAMES["property"][set_upgrading]
-
-        house_price = DEED_INFORMATION["property"][names_upgrading[0]]["house price"]
-
-        # Once a set has been selected, iteratively building houses while there is enough money to do so.
-        while self.player.money - house_price > self.minimum_reserve:
-            house_counts = self.controller.board.get_house_counts(set_upgrading).values()
-            unique_house_counts = list(set(house_counts))
-
-            if len(unique_house_counts) == 1 and unique_house_counts[0] == 5:
-                self.controller.record_event(self.player, "All properties in set have a hotel")
-                break
-
-            for property_name in names_upgrading:
-                properties[property_name].try_build_house()
-
-    def prompt_undevelop(self, money_due: int):
-        """
-        Prompts a user to sell houses and/or mortgage properties to fund an outstanding debt.
-        """
+    def categorize_properties(self, properties) -> tuple:
         improved_properties = {}  # Mopolized sets with houses on at least one property
         monopolized_properties = {}  # Monopolized sets without houses
         non_monopolized_properties = {}  # Sets that are not monopolized
 
         # Categorizing each property
-        properties = self.controller.get_properties()
-
         for property_name in self.player.owned_properties:
             property = properties[property_name]
 
@@ -327,6 +259,113 @@ class SimpleBot:
         monopolized_mortgage_values = ToolDict(monopolized_properties)
         house_values = ToolDict(improved_properties)
 
+        return mortgage_values, monopolized_mortgage_values, house_values
+
+    def get_upgradable_sets(self, properties, monopolized_sets: list) -> ToolDict:
+        set_options = ToolDict()
+
+        for monopolized_color in monopolized_sets:
+            set_names = DEED_NAMES["property"][monopolized_color]
+            property_checking = set_names[0]
+
+            if properties[property_checking].num_houses == 0:
+                house_price = DEED_INFORMATION["property"][property_checking]["house price"]
+
+                set_options.add(monopolized_color, house_price)
+            elif properties[property_checking].num_houses == 5:
+                print("HAS HOTEL!")
+
+        return set_options
+
+    def upgrade_set(self, names_upgrading: list, set_upgrading: str, properties):
+
+        house_price = DEED_INFORMATION["property"][names_upgrading[0]]["house price"]
+
+        # Once a set has been selected, iteratively building houses while there is enough money to do so.
+        while self.player.money - house_price > self.minimum_reserve:
+            house_counts = self.controller.board.get_house_counts(set_upgrading).values()
+            unique_house_counts = list(set(house_counts))
+
+            if len(unique_house_counts) == 1 and unique_house_counts[0] == 5:
+                self.controller.record_event(self.player, "All properties in set have a hotel")
+                break
+
+            for property_name in names_upgrading:
+                build_successful = properties[property_name].try_build_house()
+
+                if build_successful is False:
+                    print("Build unsuccessful, breaking")
+                    break
+
+    def __repr__(self):
+        return f"{self.personality} bot"
+
+class AggressiveBot(SimpleBot):
+    def __init__(self, game_controller, player, personality: str):
+        super().__init__(game_controller, player, personality)
+
+    def get_preferred_set(self, properties, monopolized_sets: list) -> tuple:
+        set_found = False
+
+        # Checking if there is already a set partially upgraded
+        # TODO If there is more than 1 set partially upgraded, which set to continue upgrading
+        # TODO If there are two sets partially upgraded, have the bot sell houses on one to upgrade the other
+        for monopolized_color in monopolized_sets:
+            set_names = DEED_NAMES["property"][monopolized_color]
+
+            for name in set_names:
+                if properties[name].num_houses in (1, 2, 3, 4):
+                    set_upgrading = monopolized_color
+                    names_upgrading = DEED_NAMES["property"][set_upgrading]
+                    
+                    set_found = True
+            
+            if set_found:
+                break
+
+        return set_found, names_upgrading
+
+    def prompt_develop(self):
+        """
+        Prompts a player to see if they would like to build and houses, and goes through the process if they .
+        """
+        
+        properties = self.controller.get_properties()
+        monopolized_sets = self.get_monopolized_sets()
+
+        if len(monopolized_sets) == 0:  # The player has no sets to develop
+            return
+
+        if len(monopolized_sets) == 1:  # The player has monopolized exactly 1 set
+            set_upgrading = monopolized_sets[0]
+            names_upgrading = DEED_NAMES["property"][set_upgrading]
+
+        elif len(monopolized_sets) > 1:  # The player has monopolized more than 1 set
+            set_found, names_upgrading = self.get_preferred_set()
+
+            # Deciding which set to upgrade if there are multiple options
+            if set_found is False:
+
+                set_options = self.get_upgradable_sets()
+
+                most_expensive_color = set_options.get_max_value_key()
+
+                set_upgrading = most_expensive_color
+
+            self.controller.record_event(self.player, f"Chose {set_upgrading} out of {monopolized_sets}")
+    
+            names_upgrading = DEED_NAMES["property"][set_upgrading]
+
+            self.upgrade_set(names_upgrading, set_upgrading, properties)
+
+    def prompt_undevelop(self, money_due: int):
+        """
+        Prompts a user to sell houses and/or mortgage properties to fund an outstanding debt.
+        """
+        properties = self.controller.get_properties()
+
+        mortgage_values, monopolized_mortgage_values, house_values = self.categorize_properties()
+
         # Iteratively selling properties
         while self.player.money < money_due:
             if mortgage_values.is_empty() is False:                 # Priority 1 - Mortgage unmonopolized properties
@@ -336,10 +375,7 @@ class SimpleBot:
             elif house_values.is_empty() is False:                  # Priority 3 - Sell houses
                 set_modifying = house_values
 
-            if self.personality == "aggressive" or self.personality == "balanced":  # Sells cheaper properties first
-                property_modifying = set_modifying.get_min_value_key()
-            elif self.personality == "passive":                                     # Sells expensive properties first
-                property_modifying = set_modifying.get_max_value_key()
+            property_modifying = set_modifying.get_min_value_key()
 
             property = properties[property_modifying]
 
@@ -362,7 +398,7 @@ class SimpleBot:
                     continue
 
                 max_house_count = max(new_house_counts)
-                can_sell_again = [property for property in set_family if property.num_houses == max_house_count]
+                can_sell_again = [property for property in set_family if property.num_houses == max_house_count and property not in house_values]
 
                 # Find the properties that can be sold and add them to the dictionary again (collisions are fine)
                 for property in can_sell_again:
@@ -460,36 +496,38 @@ class SimpleBot:
                 if priority2_properties.is_empty() is True:
                     break
 
-    def prompt_trade(self):
-        pass
 
-    def prompt_bail(self) -> bool:
-        """
-        This function prompts the player to see if they would like to attempt to leave jail.
-        """
-        # TODO Build in the choice to specifically choose between paying and saving the get out of jail card?
+#  elif self.personality == "passive":  # Builds the cheapest houses
+#     cheapest_color = set_options.get_min_value_key()
 
-        def wants_to_leave() -> bool:
-            pass  # TODO determine if the player is in a game state where they would prefer to stay in jail 
-                  # e.g. all properties purchased
+#     set_upgrading = cheapest_color
 
-        if wants_to_leave() is False:
-            return False
-        
-        return True
+# elif self.personality == "balanced":  # Builds houses to maximize rent once done
+#     money_to_spend = self.player.money - self.minimum_reserve
 
-    def prompt_bid(self, property, current_bid: int) -> tuple:
-        """
-        This function prompts the bot to bid on a property.
-        The returned tuple is of the shape (x, y) where x is a boolean representing if it will bid,
-        and y is an integer representing how much they will bid (or None if it will not bid).
-        """
-        perceived_value = self.calculate_perceived_value(property, record_value=False)
+#     max_rent = 0
+#     best_color = None
 
-        if perceived_value >= current_bid + 10:
-            return True, current_bid + 10
+#     for color in monopolized_sets:
+#         set_names = DEED_NAMES["property"][color]
+#         set_size = len(set_names)
 
-        return False, None
+#         house_price = DEED_INFORMATION["property"][set_names[0]]["house price"]
 
-    def __repr__(self):
-        return f"{self.personality} bot"
+#         buyable_houses = money_to_spend // house_price // set_size
+#         if buyable_houses > 5:
+#             buyable_houses = 5
+
+#         attainable_rent = DEED_INFORMATION["property"][set_names[0]]["rent"][buyable_houses]
+
+#         if attainable_rent > max_rent:
+#             max_rent = attainable_rent
+#             best_color = color
+    
+#     set_upgrading = best_color
+
+
+# if self.personality == "aggressive" or self.personality == "balanced":  # Sells cheaper properties first
+#     property_modifying = set_modifying.get_min_value_key()
+# elif self.personality == "passive":                                     # Sells expensive properties first
+#     property_modifying = set_modifying.get_max_value_key()

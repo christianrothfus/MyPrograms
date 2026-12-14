@@ -320,26 +320,17 @@ class Property(Deed):
         
         return rent_charging
 
-    def try_build_house(self):
-        if self.monopolized is False:
-            return
-
+    def try_build_house(self) -> bool:
 
         if self.num_houses == 4:
-            if self.controller.hotels_remaining == 0:
-                print("WARNING")
+            if self.controller.get_hotels_remaining() == 0:
                 self.controller.record_event(self.owner, f"All hotels placed, no more to buy.", special_case=True)
-                return  # TODO build bot handling for if it is trying to build hotels, but none are left
+                return False
 
         elif self.num_houses < 4:
-            if self.controller.houses_remaining == 0:
-                print("WARNING")
+            if self.controller.get_houses_remaining() == 0:
                 self.controller.record_event(self.owner, f"All houses placed, no more to buy.", special_case=True)
-                return  # TODO Return False so that the bot can stop building
-
-
-        if self.owner.money - self.house_price < self.owner.decision_maker.minimum_reserve:
-            return
+                return False
 
         if self.controller.valid_configuration(self, selling=False) is True:
             self.controller.record_event(self.owner, f"House built on {self.name} ({self.num_houses} -> {self.num_houses + 1})")
@@ -354,6 +345,8 @@ class Property(Deed):
                 self.controller.houses_remaining -= 1
 
             self.num_houses += 1
+
+        return True
 
     def try_sell_house(self):
 

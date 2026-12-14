@@ -1,7 +1,8 @@
 from GameInformation import *
 from GameClasses import *
 from AI_Players import *
-from random import randint, shuffle
+from random import randint, shuffle, seed
+import sys
 
 from Visualization import *
 from toolbox import GameEvent, GameRecord, GameState
@@ -16,7 +17,6 @@ not just this file.
 #   Figure out why sometimes the prompt_build bot function is causing a runtime error
 #   Make improvements to the timing of event recording
 # TODO
-#   Create a system to allow players to display information about each property
 #   Add a visual to display the dice roll for a game state (could be a little annoying)
 #   Improve overall file structuring
 #       Implement more objects to increase fragmentation e.g. an auction object
@@ -26,13 +26,13 @@ not just this file.
 #   Implement a system to allow you to move to key game states?
 #   Improve the event history display to be scrollable/show all events for the turn (if more than 20)?
 #   Implement the ability to trade properties?
+#   Handle when a player wants to sell a hotel, but can't if no houses remain in the bank
+#   Add a toggle to allow the user to hide and show the property price?
 
 # CHANGES SINCE LAST UDPATE
-#   Fragmented the function that initializes the tools for visualization
-#   Added the ability to click on a deed's color label to have it display the property's information in the deed card frame on the bottom left.
-#   Add a get tile method to the game controller and board class that allows retrieval from a given tile index
-#   Added the ability to recolor a tkinter button's text through a tktool method
-#   Fixed small errors and updated some variable names
+#   Updated the visualization code to hide the player token during game states where they are bankrupt
+#   Added handling to fix a loop caused by trying to build a house when no houses/hotels remain
+#   Updated the game state loader to display the property price for properties that have not been purchased
 
 class GameController:
     def __init__(self, num_players: int):
@@ -330,6 +330,11 @@ class GameController:
         """
         return self.board.get_tile(tile_idx)
 
+    def get_houses_remaining(self) -> int:
+        return self.houses_remaining
+
+    def get_hotels_remaining(self) -> int:
+        return self.hotels_remaining
 
 class Board:
     def __init__(self, game_controller: GameController):
@@ -459,7 +464,7 @@ class Player:
         self.bankrupt = False
 
         self.personality_type = personality_type
-        self.decision_maker = SimpleBot(self.controller, self, personality_type)
+        self.decision_maker = AggressiveBot(self.controller, self, personality_type)
 
         self.money = 1500
         self.net_worth = self.money
@@ -643,10 +648,26 @@ class Player:
 
 num_players = 3
 
-game = GameController(num_players=num_players)
+seed(4)
 
-# Having the players take turns
+game = GameController(num_players=num_players)
 game.play_game()
+
+# desired_error = ValueError
+
+# try:
+#     for current_seed in (range(100)):
+#         seed(current_seed)
+
+#         game = GameController(num_players=num_players)
+
+
+#     # Having the players take turns
+#         game.play_game()
+
+# except desired_error:
+#     print(current_seed)
+#     sys.exit()
 
 for event in game.special_events:
     event.print_message()

@@ -27,7 +27,6 @@ class Interface:
                                  "right" : (0.25, 0.40),
                                  "corner": (0.40, 0.40)}
         self.player_tokens = dict()
-        self.player_funds_displays = dict()
 
         # A dictionary to put the tool objects for accessibilty after initialization
         self.tool_objects = {}
@@ -107,12 +106,12 @@ class Interface:
                 tile_name = tile_info["name"]
 
                 if tile_type in ("property", "railroad", "utility"):
-                    property_name = tile_info["name"]
+                    deed_name = tile_info["name"]
 
-                    property_info = DEED_INFORMATION[tile_type][property_name]
+                    property_info = DEED_INFORMATION[tile_type][deed_name]
                     property_color = property_info["set color"]
 
-                    tile_color_label = Button(tile_building.object, "", frame_x, frame_y, frame_width, frame_height)
+                    tile_color_label = Button(tile_building.object, f"", frame_x, frame_y, frame_width, frame_height)
                     tile_color_label.assign_command(lambda x=tile_number: self.load_deed_card(x))
                     tile_color_label.set_border(0)
 
@@ -143,7 +142,7 @@ class Interface:
 
     def initialize_state_objects(self):
         state_label = Label(self.window, f"State {self.active_state + 1} / {self.total_states}", 0.05, 0.1, 0.1, 0.05)
-        state_label.set_font("Times New Roman", 13)
+        state_label.set_font("Times New Roman", 16)
 
         go_to_state_entry = Entry(self.window, "Hello", 0.05, 0.225, 0.1, 0.05)
         go_to_state_entry.set_text("Input a state number to go to")
@@ -201,7 +200,7 @@ class Interface:
         deed_frame = Frame(self.window, 0.025, 0.6, 0.15, 0.3)
         deed_color_label = Label(deed_frame.object, "", 0, 0, 1, 0.2)
         deed_info_frames = [Frame(deed_frame.object, 0, 0.2 + i * 0.8/9, 1, 0.8/9) for i in range(9)]
-        deed_info_labels = [Label(deed_info_frames[i].object, "Rent: ") for i in range(9)]
+        deed_info_labels = [Label(deed_info_frames[i].object, "") for i in range(9)]
 
         deed_frame.set_border(2)
 
@@ -225,24 +224,40 @@ class Interface:
         This function creates the objects that display player information.
         Specifically, it creates a token for each player that shows their position, as well as a label that displays their funds.
         """
+        fund_displays = dict()
+
         players = self.game_states[0].players
         for player_idx in range(len(players)):
             player_name = players[player_idx]["name"]
 
-            token_frame = Frame(self.tiles[0].object)
+            player_side = "bottom"
+
+            token_position = self.token_positions[player_side][player_idx]
+            token_x, token_y = token_position[0], token_position[1]
+
+            token_dimensions = self.token_dimensions[player_side]
+            token_w, token_h = token_dimensions[0], token_dimensions[1]
+
+            token_frame = Frame(self.tiles[0].object, token_x, token_y, token_w, token_h)
+
             player_token = Label(token_frame.object, "")
-
-            self.player_tokens[player_name] = token_frame, player_token
-
 
             fund_display_x, fund_display_y = 0.05, 0.375 + 0.075 * player_idx
             player_bank_value = players[player_idx]["money"]
+
             player_fund_display = Label(self.window, f"{player_name}: ${player_bank_value}", fund_display_x, fund_display_y, 0.1, 0.05)
-            self.player_funds_displays[player_name] = player_fund_display
+            player_fund_display.set_font("Times New Roman", 16)
 
-            player_fund_display.set_font("Times New Roman", 13)
+            self.player_tokens[player_name] = token_frame, player_token
+            fund_displays[player_name] = player_fund_display
 
-    def load_deed_card(self, tile_number):
+        self.tool_objects["fund displays"] = fund_displays
+
+    def load_deed_card(self, tile_number: int):
+        """
+        This function takes a tile number and loads the property information at the given tile number.
+        This function will break if a bad tile_number is passed, but it is not currently possible for a bad number to be passed.
+        """
         tile_info = POSITION_TO_TILE_MAPPING[tile_number]
         deed_type = tile_info["type"]
         deed_name = tile_info["name"]
@@ -279,7 +294,7 @@ class Interface:
 
         elif deed_type == "railroad":
 
-            label_texts = [ f""
+            label_texts = [ f"",
                             f"1 Railroad: 25",
                             f"2 Railroads: 50",
                             f"3 Railroads: 100",
@@ -306,6 +321,9 @@ class Interface:
             deed_info_labels[label_idx].retitle(current_label_text)
     
     def increment_game_state(self):
+        """
+        This function increments the game state and then loads it to the display
+        """
         self.active_state += 1
 
         if self.active_state >= self.total_states:
@@ -314,6 +332,9 @@ class Interface:
         self.load_game_state()
 
     def decrement_game_state(self):
+        """
+        This function decrements the game state and then loads it to the display
+        """
         self.active_state -= 1
 
         if self.active_state < 0:
@@ -329,15 +350,18 @@ class Interface:
 
     def load_game_state(self):
         """
-        This function takes a game state and loads the information.
+        This function takes a game state and loads the information to the display interface.
         """
         self.update_state_label()
 
         game_state = self.game_states[self.active_state]
 
-        def apply_tile_title():
-            tile_location = DEED_TO_POSITION_MAPPING[property_name]
-            self.tiles[tile_location].children[0].retitle(tile_text)
+        def apply_tile_title(deed_name: str, title_text: str):
+            """
+            This local function takes a deed name and applies the passed text to the object displaying the text
+            """
+            tile_location = DEED_TO_POSITION_MAPPING[deed_name]
+            self.tiles[tile_location].children[0].retitle(title_text)
 
         for player_idx in range(len(self.player_tokens)):
             self.move_player_token(player_idx, game_state)
@@ -357,31 +381,36 @@ class Interface:
                 continue
             
             event = state_events[event_idx]
-
             event_message = event.get_message()
+
             event_displays[event_idx].retitle(event_message)
 
-        for property in game_state.properties:
-            property_name = property["name"]
+        for deed in game_state.properties:
+            deed_name = deed["name"]
+            deed_type = deed["type"]
 
             tile_text = ""
 
-            if property["mortgaged"] is True:
-                tile_text = "X"
-                apply_tile_title()
+            if deed["owner"] is None:
+                deed_cost = DEED_INFORMATION[deed_type][deed_name]["price"]
+                tile_text = f"${deed_cost}"
                 continue
 
-            if property["owner"] is not None:
-                tile_text = str(property["owner"])
+            tile_text = str(deed["owner"])
 
-            if property["type"] != "property":
-                apply_tile_title()
+            if deed["mortgaged"] is True:
+                tile_text = f"{str(deed["owner"])} - X"
+                apply_tile_title(deed_name, tile_text)
                 continue
 
-            if property["num_houses"] > 0:
-                tile_text = f"{property["owner"]} - {property["num_houses"]}"
+            if deed["type"] != "property":
+                apply_tile_title(deed_name, tile_text)
+                continue
 
-            apply_tile_title()
+            if deed["num_houses"] > 0:
+                tile_text = f"{deed["owner"]} - {deed["num_houses"]}"
+
+            apply_tile_title(deed_name, tile_text)
 
     def load_entry_game_state(self):
         entry_input = self.tool_objects["go to state entry"].get_text()
@@ -401,7 +430,15 @@ class Interface:
         """
         player_info = new_game_state.players[player_idx]
         player_name = player_info["name"]
-        player_position = player_info["position"]            
+        player_position = player_info["position"]
+        player_bankrupt = player_info["bankrupt"]
+
+        old_frame, old_token = self.player_tokens[player_name]
+        old_token.delete()
+        old_frame.delete()
+
+        if player_bankrupt is True:
+            return
 
         if player_position % 10 == 0:
             player_side_idx = 4
@@ -409,8 +446,6 @@ class Interface:
             player_side_idx = player_position // 10
 
         player_side = ["bottom", "left", "top", "right", "corner"][player_side_idx]
-
-        old_frame, old_token = self.player_tokens[player_name]
 
         token_position = self.token_positions[player_side][player_idx]
         token_x, token_y = token_position[0], token_position[1]
@@ -424,9 +459,6 @@ class Interface:
         new_frame.recolor("red")
         new_frame.set_border(3)
 
-        old_token.object.destroy()
-        old_frame.object.destroy()
-
         self.player_tokens[player_name] = new_frame, new_token
 
     def update_fund_displays(self, player_idx: int, new_game_state):
@@ -435,7 +467,7 @@ class Interface:
         player_money = player_info["money"]
         player_bankrupt_status = player_info["bankrupt"]
 
-        player_funds_display = self.player_funds_displays[player_name]
+        player_funds_display = self.tool_objects["fund displays"][player_name]
 
         if player_bankrupt_status is False:
             player_funds_display.retitle(f"{player_name}: ${player_money}")
