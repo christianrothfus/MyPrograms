@@ -8,7 +8,7 @@ import gameClasses.board;
 import heuristics.abstractHeuristic;
 
 public abstract class abstractNode implements Comparable<abstractNode>{
-    protected board rootState;
+    protected board connectedState;
     protected int depth;
     protected int maxDepth;
     protected abstractHeuristic heuristic;
@@ -16,10 +16,14 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     private float nodeValue;
     private String nodeRecommendation;
 
+    private String childEvaluationMethod = "averageWorst";
+    private int childEvaluationModifier = 10;
+
     // Contains ArrayLists of child states for each of the moves that can be made
     protected HashMap<String, ArrayList<abstractNode>> childNodes = new HashMap<String, ArrayList<abstractNode>>();
 
-    public board getState() {return this.rootState;}
+    public board getState() {return this.connectedState;}
+    public void setState(board newState) {this.connectedState = newState;}
     
     public float getStateValue() {return this.nodeValue;}
     protected void setStateValue(float newValue) {this.nodeValue = newValue;}
@@ -27,38 +31,45 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     public String getRecommendation() {return this.nodeRecommendation;}
     protected void setRecommendation(String recommendedMove) {this.nodeRecommendation = recommendedMove;}
 
+    public void setEvaluationMethod(String newMethod) {this.childEvaluationMethod = newMethod;}
+    public void setEvaluationModifier(int newModifier) {this.childEvaluationModifier = newModifier;}
+
     public void createChildBranches() {
-        if (rootState.slideUpIsValid() == true) {
-            board clonedBoard = rootState.copyBoard();
+        childNodes.clear();
+
+        if (connectedState.slideUpIsValid() == true) {
+            board clonedBoard = connectedState.copyBoard();
             clonedBoard.slideUp(false);
 
             childNodes.put("up", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "up");
         }
 
-        if (rootState.slideDownIsValid() == true) {
-            board clonedBoard = rootState.copyBoard();
+        if (connectedState.slideDownIsValid() == true) {
+            board clonedBoard = connectedState.copyBoard();
             clonedBoard.slideDown(false);
 
             childNodes.put("down", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "down");
         }
 
-        if (rootState.slideLeftIsValid() == true) {
-            board clonedBoard = rootState.copyBoard();
+        if (connectedState.slideLeftIsValid() == true) {
+            board clonedBoard = connectedState.copyBoard();
             clonedBoard.slideLeft(false);
 
             childNodes.put("left", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "left");
         }
         
-        if (rootState.slideRightIsValid() == true) {
-            board clonedBoard = rootState.copyBoard();
+        if (connectedState.slideRightIsValid() == true) {
+            board clonedBoard = connectedState.copyBoard();
             clonedBoard.slideRight(false);
 
             childNodes.put("right", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "right");
         }
+
+        setStateValue(calculateValue());
     }
 
     // Returns a value for the batch of nodes based on their average value
@@ -89,8 +100,45 @@ public abstract class abstractNode implements Comparable<abstractNode>{
         return scoreSum / (float) arraySize;
     }
 
-    public abstract float calculateValue();
-    public abstract void populateLeaves(board boardPopulating, String movePopulating);
+    // Determines the value for the node by either using a heuristic or evaluating the value of it's children
+    public float calculateValue() {
+        if (this.depth == maxDepth || connectedState.gameIsOver() == true) {
+            return heuristic.calculateValue(connectedState);
+        }
+
+        float minimaxScore = -1000;
+
+        for (String moveKey : childNodes.keySet()) {
+            float moveScore;
+
+            switch (childEvaluationMethod) {
+                case "average":
+                    moveScore = calculateAverageChildValue(childNodes.get(moveKey));
+                    break;
+                case "averageWorst":
+                    moveScore = calculateWorstChildAverage(childNodes.get(moveKey), childEvaluationModifier);
+                    break;
+                default:
+                    moveScore = calculateWorstChildAverage(childNodes.get(moveKey), childEvaluationModifier);
+            }
+
+            if (moveScore > minimaxScore) {
+                minimaxScore = moveScore;
+                if (this.depth == 0) {setRecommendation(moveKey);}
+            }
+        }
+
+        return minimaxScore;
+    }
+
+    public void refreshValue() {
+        if (this.depth < maxDepth) {
+            createChildBranches();
+        }
+
+        setStateValue(calculateValue());
+        this.childNodes.clear();
+    }
 
     public int compareTo(abstractNode otherNode)
     {
@@ -102,4 +150,5 @@ public abstract class abstractNode implements Comparable<abstractNode>{
             return -1;
     }
 
+    public abstract void populateLeaves(board boardPopulating, String movePopulating);
 }
