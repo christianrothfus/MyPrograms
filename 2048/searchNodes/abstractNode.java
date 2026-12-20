@@ -118,7 +118,7 @@ public abstract class abstractNode implements Comparable<abstractNode>{
             return heuristic.calculateValue(connectedState);
         }
 
-        float minimaxScore = -1000;
+        float minimaxScore = -10_000;
 
         for (String moveKey : childNodes.keySet()) {
             float moveScore;

@@ -22,21 +22,23 @@ public class customHeuristic extends abstractHeuristic{
     private final int stepReward;
 
     public customHeuristic(int[] rewards) {
-        cornerReward = rewards[0];
-        gameOverReward = rewards[1];
-        maxTileReward = rewards[2];
+
+        emptyTileReward = rewards[0];
+        mergableReward = rewards[1];
+        stepReward = rewards[2];
+                
+        if (emptyTileReward != 0) {tileHeuristics.add(new emptyTileHeuristic(emptyTileReward));}
+        if (mergableReward != 0) {tileHeuristics.add(new tileMergableHeuristic(mergableReward));}
+        if (stepReward != 0) {tileHeuristics.add(new tileStepHeuristic(stepReward));}
+
+        cornerReward = rewards[3];
+        maxTileReward = rewards[4];
+        gameOverReward = rewards[5];
 
         if (cornerReward != 0) {boardHeuristics.add(new cornerHeuristic(cornerReward));}
         if (gameOverReward != 0) {boardHeuristics.add(new gameOverHeuristic(gameOverReward));}
         if (maxTileReward != 0) {boardHeuristics.add(new maxTileHeuristic(maxTileReward));}
 
-        emptyTileReward = rewards[3];
-        mergableReward = rewards[4];
-        stepReward = rewards[5];
-                
-        if (emptyTileReward != 0) {tileHeuristics.add(new emptyTileHeuristic(emptyTileReward));}
-        if (mergableReward != 0) {tileHeuristics.add(new tileMergableHeuristic(mergableReward));}
-        if (stepReward != 0) {tileHeuristics.add(new tileStepHeuristic(stepReward));}
     }
 
     public customHeuristic(int[] rewards, int[] modifiers) {
@@ -83,13 +85,14 @@ public class customHeuristic extends abstractHeuristic{
 
     public String toString() {
         String returnString = "Custom Heuristic";
-        returnString += "\n\tCorner reward: " + this.cornerReward;
-        returnString += "\n\tGame loss penalty: " + this.gameOverReward;
-        returnString += "\n\tMax tile reward: " + this.maxTileReward;
-
         returnString += "\n\tEmpty tile reward: " + this.emptyTileReward;
         returnString += "\n\tAdjacent mergable tiles reward: " + this.mergableReward;
         returnString += "\n\tAdjacent step tiles reward: " + this.stepReward;
+
+        returnString += "\n\tCorner reward: " + this.cornerReward;
+        returnString += "\n\tMax tile reward: " + this.maxTileReward;
+        returnString += "\n\tGame loss penalty: " + this.gameOverReward;
+
         return returnString;
     }
 }
