@@ -13,18 +13,26 @@ public class customHeuristic extends abstractHeuristic{
     private ArrayList<abstractBoardHeuristic> boardHeuristics = new ArrayList<abstractBoardHeuristic>();
     private ArrayList<abstractTileHeuristic> tileHeuristics = new ArrayList<abstractTileHeuristic>();
 
+    private final int cornerReward;
+    private final int gameOverReward;
+    private final int maxTileReward;
+
+    private final int emptyTileReward;
+    private final int mergableReward;
+    private final int stepReward;
+
     public customHeuristic(int[] rewards) {
-        final int cornerReward = rewards[0];
-        final int gameOverReward = rewards[1];
-        final int maxTileReward = rewards[2];
+        cornerReward = rewards[0];
+        gameOverReward = rewards[1];
+        maxTileReward = rewards[2];
 
         if (cornerReward != 0) {boardHeuristics.add(new cornerHeuristic(cornerReward));}
         if (gameOverReward != 0) {boardHeuristics.add(new gameOverHeuristic(gameOverReward));}
         if (maxTileReward != 0) {boardHeuristics.add(new maxTileHeuristic(maxTileReward));}
 
-        final int emptyTileReward = rewards[3];
-        final int mergableReward = rewards[4];
-        final int stepReward = rewards[5];
+        emptyTileReward = rewards[3];
+        mergableReward = rewards[4];
+        stepReward = rewards[5];
                 
         if (emptyTileReward != 0) {tileHeuristics.add(new emptyTileHeuristic(emptyTileReward));}
         if (mergableReward != 0) {tileHeuristics.add(new tileMergableHeuristic(mergableReward));}
@@ -32,17 +40,17 @@ public class customHeuristic extends abstractHeuristic{
     }
 
     public customHeuristic(int[] rewards, int[] modifiers) {
-        final int cornerReward = rewards[0];
-        final int gameOverReward = rewards[1];
-        final int maxTileReward = rewards[2];
+        cornerReward = rewards[0];
+        gameOverReward = rewards[1];
+        maxTileReward = rewards[2];
 
         if (cornerReward != 0) {boardHeuristics.add(new cornerHeuristic(cornerReward));}
         if (gameOverReward != 0) {boardHeuristics.add(new gameOverHeuristic(gameOverReward));}
         if (maxTileReward != 0) {boardHeuristics.add(new maxTileHeuristic(maxTileReward));}
 
-        final int emptyTileReward = rewards[3];
-        final int mergableReward = rewards[4];
-        final int stepReward = rewards[5];
+        emptyTileReward = rewards[3];
+        mergableReward = rewards[4];
+        stepReward = rewards[5];
                 
         if (emptyTileReward != 0) {tileHeuristics.add(new emptyTileHeuristic(emptyTileReward));}
         if (mergableReward != 0) {tileHeuristics.add(new tileMergableHeuristic(mergableReward));}
@@ -71,5 +79,17 @@ public class customHeuristic extends abstractHeuristic{
         }
 
         return stateScore;
+    }
+
+    public String toString() {
+        String returnString = "Custom Heuristic:";
+        returnString += "\tCorner reward: " + this.cornerReward;
+        returnString += "\tGame loss penalty: " + this.gameOverReward;
+        returnString += "\tMax tile reward: " + this.maxTileReward;
+
+        returnString += "\tEmpty tile reward: " + this.emptyTileReward;
+        returnString += "\tAdjacent mergable tiles reward: " + this.mergableReward;
+        returnString += "\tAdjacent step tiles reward: " + this.stepReward;
+        return returnString;
     }
 }

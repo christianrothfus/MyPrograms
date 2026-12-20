@@ -26,6 +26,8 @@ public class pruningNode extends abstractNode {
         this.maxDepth=maxDepth;
         this.heuristic = heuristic;
 
+        if (depth > maxDepth) {throw new Error("Created too many nodes");}
+
         setStateValue(heuristic.calculateValue(leafState));
     }
 
@@ -36,15 +38,38 @@ public class pruningNode extends abstractNode {
             for (int valueSpawning : new int[] {1, 2}) {
                 board nodeBoard = preSpawnBoard.copyBoard();
                 nodeBoard.spawnTile(emptyTile.getRow(), emptyTile.getCol(), valueSpawning);
-                childContainer.add(new depthNode(nodeBoard, depth + 1, maxDepth, this.heuristic));
+                childContainer.add(new pruningNode(nodeBoard, depth + 1, maxDepth, this.heuristic));
             }
         }
 
-        float moveValue = calculateWorstChildAverage(childContainer, depth);
-        if (moveValue - bestMoveScore > acceptableMargin && maxDepth - this.depth >= 1) {
+        float preGenerationMoveValue = calculateWorstChildAverage(childContainer, 5);
+        if (preGenerationMoveValue - bestMoveScore > acceptableMargin && maxDepth - this.depth > 1) {
             for (abstractNode child : childContainer) {
                 child.createChildBranches();
+                totalChildren += child.getChildCount() + 1;
             }
+
+            float postGenerationMoveValue = calculateValue();
+            if (postGenerationMoveValue > this.bestMoveScore) {this.bestMoveScore = postGenerationMoveValue;}
         }
+
+        else {totalChildren += childContainer.size();}
     }
+
+    public void setMargin(float newMargin) {this.acceptableMargin = newMargin;}
+
+    public void refreshValue() {
+        this.totalChildren = 0;
+        this.bestMoveScore = -1_000_000;
+
+        if (this.depth < maxDepth) {
+            createChildBranches();
+        }
+
+        setStateValue(calculateValue());
+        this.childNodes.clear();
+    }
+
+
+    public String toString() {return "pruning node with depth " + this.maxDepth;}
 }

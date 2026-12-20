@@ -26,7 +26,6 @@ public class depthNode extends abstractNode {
             createChildBranches();
         }
 
-        setStateValue(calculateValue());
         this.childNodes.clear();
     }
 
@@ -38,9 +37,15 @@ public class depthNode extends abstractNode {
             for (int valueSpawning : new int[] {1, 2}) {
                 board nodeBoard = preSpawnBoard.copyBoard();
                 nodeBoard.spawnTile(emptyTile.getRow(), emptyTile.getCol(), valueSpawning);
-                childContainer.add(new depthNode(nodeBoard, depth + 1, maxDepth, this.heuristic));
+
+                depthNode newChild = new depthNode(nodeBoard, depth + 1, maxDepth, this.heuristic);
+                childContainer.add(newChild);
+
+                totalChildren += newChild.getChildCount() + 1;
             }
         }
     }
+
+    public String toString() {return "depth node with depth " + maxDepth;}
 
 }

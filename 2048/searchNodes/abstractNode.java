@@ -21,6 +21,9 @@ public abstract class abstractNode implements Comparable<abstractNode>{
 
     // Contains ArrayLists of child states for each of the moves that can be made
     protected HashMap<String, ArrayList<abstractNode>> childNodes = new HashMap<String, ArrayList<abstractNode>>();
+    
+    protected int totalChildren = 0;
+    public int getChildCount() {return this.totalChildren;}
 
     public board getState() {return this.connectedState;}
     public void setState(board newState) {this.connectedState = newState;}
@@ -70,6 +73,7 @@ public abstract class abstractNode implements Comparable<abstractNode>{
         }
 
         setStateValue(calculateValue());
+        childNodes.clear();
     }
 
     // Returns a value for the batch of nodes based on their average value
@@ -96,6 +100,14 @@ public abstract class abstractNode implements Comparable<abstractNode>{
         for (int idx=0; idx<arraySize; idx++) {
             scoreSum += nodesEvaluating.get(idx).getStateValue();
         }
+
+        float averageScore = scoreSum / (float) arraySize;
+
+        if (arraySize == 0) {
+            System.out.println(this.connectedState);
+            throw new Error("Node has no children");
+        }
+        if (Float.isNaN(averageScore)) {throw new Error("Average value of children is NaN");}
 
         return scoreSum / (float) arraySize;
     }
@@ -132,6 +144,8 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     }
 
     public void refreshValue() {
+        this.totalChildren = 0;
+
         if (this.depth < maxDepth) {
             createChildBranches();
         }
