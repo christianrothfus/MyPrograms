@@ -70,6 +70,10 @@ public class pruningNode extends abstractNode {
         this.childNodes.clear();
     }
 
-
-    public String toString() {return "pruning node with depth " + this.maxDepth;}
+    public String toString() {
+        String returnString = "Pruning Node";
+        returnString += "\n\tDepth: " + maxDepth;
+        returnString += "\n\tPruning Margin: " + acceptableMargin;
+        return returnString;
+    }
 }

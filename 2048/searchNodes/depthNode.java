@@ -46,6 +46,10 @@ public class depthNode extends abstractNode {
         }
     }
 
-    public String toString() {return "depth node with depth " + maxDepth;}
+    public String toString() {
+        String returnString = "Depth Node";
+        returnString += "\n\t Depth: " + maxDepth;
+        return returnString;
+    }
 
 }

@@ -23,7 +23,7 @@ public class heuristicTester {
         int totalMoves = 0;
         int totalNodes = 0;
 
-        System.out.println("Testing " + connectedNode);
+        System.out.println("\nTesting " + connectedNode + "\n");
 
         for (int trial=1; trial<=trials; trial++) {
             board gameBoard = new board();
@@ -70,12 +70,15 @@ public class heuristicTester {
         long endTime = System.nanoTime();
         long runTimeSeconds = (endTime - startTime) / 1_000_000_000;
         System.out.println();
-        System.out.println("Testing " + connectedNode + " complete");
+        System.out.println("TESTING COMPLETE");
+
+        System.out.println("\n=== Trial Results ===");
         System.out.println("Games: " + trials);
         System.out.println("Total Moves: " + String.format("%,d", totalMoves));
-        System.out.println("Total Nodes: " + String.format("%,d", totalNodes));
+        if (!(connectedNode instanceof randomNode)) {System.out.println("Total Nodes: " + String.format("%,d", totalNodes));}
         System.out.println("Runtime: " + runTimeSeconds + " seconds");
-        System.out.println("\nMax tile's achieved: ");
+
+        System.out.println("\nMax tiles achieved: ");
 
         for (int idx=0; idx<15; idx++) {
             int tileSize = (int) Math.pow(2, (idx + 1));
@@ -85,6 +88,13 @@ public class heuristicTester {
 
             System.out.println(String.format("%6s", tileSize) + ": " + resultDistribution[idx]);
         }
-        System.out.println();
+
+        System.out.println("\n=== Node Information ===");
+        System.out.println(connectedNode);
+
+        if (!(connectedNode instanceof randomNode)) {
+            System.out.println("\n=== Heuristic Information ===\n" + connectedHeuristic);
+        }
+
     }
 }

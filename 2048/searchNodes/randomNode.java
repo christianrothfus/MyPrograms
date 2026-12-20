@@ -52,5 +52,5 @@ public class randomNode extends abstractNode {
         this.childNodes.clear();
     }
 
-    public String toString() {return "random node";}
+    public String toString() {return "Random Node";}
 }
