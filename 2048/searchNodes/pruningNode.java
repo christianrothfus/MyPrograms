@@ -20,15 +20,15 @@ public class pruningNode extends abstractNode {
         this.heuristic = heuristic;
     }
 
-    public pruningNode(board leafState, int depth, int maxDepth, abstractHeuristic heuristic) {
-        this.connectedState = leafState;
+    public pruningNode(board board, int depth, int maxDepth, abstractHeuristic heuristic) {
+        this.connectedBoard = board;
         this.depth = depth;
         this.maxDepth=maxDepth;
         this.heuristic = heuristic;
 
         if (depth > maxDepth) {throw new Error("Created too many nodes");}
 
-        setStateValue(heuristic.calculateValue(leafState));
+        setStateValue(heuristic.calculateValue(getBoard()));
     }
 
     public void populateLeaves(board preSpawnBoard, String moveDirection) {

@@ -1,59 +1,44 @@
-import gameClasses.board;
 import heuristics.compositeHeuristics.customHeuristic;
-import searchNodes.depthNode;
-import searchNodes.pruningNode;
-import searchNodes.randomNode;
+import searchNodes.*;
 import testingFiles.heuristicTester;
 
 public class testSpace {
-    private final int ADJACENT_INCREMENT_REWARD = 10;
-    private final int ADJACENT_MERGABLE_REWARD = 4;
-    private final int CORNER_TILE_REWARD = 10;
-    private final int EMPTY_TILE_REWARD = 5;
-    private final int GAME_OVER_PENALTY = -999;
-    private final int MAX_TILE_SCALAR = 10;
-    private final int[] params = new int[] {EMPTY_TILE_REWARD, ADJACENT_MERGABLE_REWARD, ADJACENT_INCREMENT_REWARD, CORNER_TILE_REWARD, MAX_TILE_SCALAR, GAME_OVER_PENALTY};
-
     public void main() {
-        customHeuristic heuristic = new customHeuristic(params);
-        // randomNode randomNode = new randomNode();
-        depthNode depthNode = new depthNode(0, 3, heuristic);
-        // pruningNode pruningNode = new pruningNode(0, 2, heuristic);
-        
-        // heuristicTester randomTester = new heuristicTester(heuristic, randomNode);
-        heuristicTester depthTester = new heuristicTester(heuristic, depthNode);
-        // heuristicTester pruningTester = new heuristicTester(heuristic, pruningNode);
+        boolean testingParameters = false;
+        boolean testingNode = true;
 
-        int[] empty = new int[] {0, 2, 5, 10};
-        int[] mergable = new int[] {0, 2, 5, 10};
-        int[] increment = new int[] {0, 2, 5, 10};
-        int[] corner = new int[] {0};
-        int[] maxTile = new int[] {0, 5};
-        int[] gameOver = new int[] {-1000};
+        if (testingParameters == true) {
+            int[] empty = new int[] {0, 1, 2, 5, 10};
+            int[] mergable = new int[] {0, 1, 2, 5, 10};
+            int[] increment = new int[] {0, 1, 2, 5, 10};
+            int[] corner = new int[] {0};
+            int[] maxTile = new int[] {0};
+            int[] gameOver = new int[] {-1000};
 
-        testParameters(new int[][] {empty, mergable, increment, corner, maxTile, gameOver});
+            testParameters(new int[][] {empty, mergable, increment, corner, maxTile, gameOver});
+        }
 
-        // randomTester.fullGameTest(100);
-        
-        // pruningTester.fullGameTest(10);
-        // depthTester.fullGameTest(100);
+        if (testingNode == true) {
+            samplingNode samplingNode = new samplingNode(0, 3, null);
+            testNode(samplingNode, 100);
+        }
     }
 
-    public static void testParameters(int[][] parameters) {
+    public static void testParameters(int[][] heuristicParameters) {
         
-        if (parameters.length < 6) {throw new Error("Insufficient testing parameters provided");}
+        if (heuristicParameters.length != 6) {throw new Error("Insufficient testing parameters provided");}
 
-        int[] emptyTileRewards = parameters[0];
-        int[] mergableRewards = parameters[1];
-        int[] incrementRewards = parameters[2];
+        int[] emptyTileRewards = heuristicParameters[0];
+        int[] mergableRewards = heuristicParameters[1];
+        int[] incrementRewards = heuristicParameters[2];
         
-        int[] cornerRewards = parameters[3];
-        int[] maxTileScalars = parameters[4];
-        int[] gameOverPenalties = parameters[5];
+        int[] cornerRewards = heuristicParameters[3];
+        int[] maxTileScalars = heuristicParameters[4];
+        int[] gameOverPenalties = heuristicParameters[5];
 
         int totalTrials = 1;
         int trialsCompleted = 0;
-        for (int[] parameterList : parameters) {totalTrials *= parameterList.length;}
+        for (int[] parameterList : heuristicParameters) {totalTrials *= parameterList.length;}
 
         int bestResult = 0;
         heuristicTester bestTest = null;
@@ -69,6 +54,9 @@ public class testSpace {
                                 customHeuristic currentHeuristic = new customHeuristic(heuristicParams);
                                 depthNode currentNode =  new depthNode(0, 2, currentHeuristic);
                                 heuristicTester currentTester = new heuristicTester(currentHeuristic, currentNode);
+
+                                currentTester.disableStatusUpdates();
+                                currentTester.disableNodeDetails();
 
                                 currentTester.setGoodRunTarget(bestResult);
                                 currentTester.fullGameTest(100);
@@ -92,12 +80,15 @@ public class testSpace {
         }
     }
 
-    public static void testSlides(board boardTesting) {
-        System.out.println("Up: " + boardTesting.slideUpIsValid());
-        System.out.println("Down: " + boardTesting.slideDownIsValid());
-        System.out.println("Left: " + boardTesting.slideLeftIsValid());
-        System.out.println("Right: " + boardTesting.slideRightIsValid() + "\n");
-    }
+    public static void testNode(abstractNode nodeTesting, int trialsPerDepth) {
+        customHeuristic heuristic = new customHeuristic(new int[] {0, 5, 2, 0, 0, -1000});
+        nodeTesting.connectHeuristic(heuristic);
 
-    public static void printBoard(board boardPassing) {System.out.println(boardPassing);}
+        for (int depth=1; depth<=3; depth++) {
+            nodeTesting.setMaxDepth(depth);
+
+            heuristicTester tester = new heuristicTester(heuristic, nodeTesting);
+            tester.fullGameTest(trialsPerDepth);
+        }
+    }
 }

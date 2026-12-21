@@ -13,19 +13,19 @@ public class randomNode extends abstractNode {
     public void createChildBranches() {
         childNodes.clear();
         
-        if (connectedState.slideUpIsValid() == true) {
+        if (getBoard().slideUpIsValid() == true) {
             childNodes.put("up", new ArrayList<abstractNode>());
         }
 
-        if (connectedState.slideDownIsValid() == true) {
+        if (getBoard().slideDownIsValid() == true) {
             childNodes.put("down", new ArrayList<abstractNode>());
         }
 
-        if (connectedState.slideLeftIsValid() == true) {
+        if (getBoard().slideLeftIsValid() == true) {
             childNodes.put("left", new ArrayList<abstractNode>());
         }
         
-        if (connectedState.slideRightIsValid() == true) {
+        if (getBoard().slideRightIsValid() == true) {
             childNodes.put("right", new ArrayList<abstractNode>());
         }
     }

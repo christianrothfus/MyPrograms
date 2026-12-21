@@ -8,7 +8,7 @@ import gameClasses.board;
 import heuristics.abstractHeuristic;
 
 public abstract class abstractNode implements Comparable<abstractNode>{
-    protected board connectedState;
+    protected board connectedBoard;
     protected int depth;
     protected int maxDepth;
     protected abstractHeuristic heuristic;
@@ -25,8 +25,11 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     protected int totalChildren = 0;
     public int getChildCount() {return this.totalChildren;}
 
-    public board getState() {return this.connectedState;}
-    public void setState(board newState) {this.connectedState = newState;}
+    public board getBoard() {return this.connectedBoard;}
+    public void connectBoard(board newBoard) {this.connectedBoard = newBoard;}
+
+    public abstractHeuristic getHeuristic() {return this.heuristic;}
+    public void connectHeuristic(abstractHeuristic newHeuristic) {this.heuristic = newHeuristic;}
     
     public float getStateValue() {return this.nodeValue;}
     protected void setStateValue(float newValue) {this.nodeValue = newValue;}
@@ -34,38 +37,41 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     public String getRecommendation() {return this.nodeRecommendation;}
     protected void setRecommendation(String recommendedMove) {this.nodeRecommendation = recommendedMove;}
 
+    public int getMaxDepth() {return this.maxDepth;}
+    public void setMaxDepth(int newMaxDepth) {this.maxDepth = newMaxDepth;}
+
     public void setEvaluationMethod(String newMethod) {this.childEvaluationMethod = newMethod;}
     public void setEvaluationModifier(int newModifier) {this.childEvaluationModifier = newModifier;}
 
     public void createChildBranches() {
         childNodes.clear();
 
-        if (connectedState.slideUpIsValid() == true) {
-            board clonedBoard = connectedState.copyBoard();
+        if (connectedBoard.slideUpIsValid() == true) {
+            board clonedBoard = connectedBoard.copyBoard();
             clonedBoard.slideUp(false);
 
             childNodes.put("up", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "up");
         }
 
-        if (connectedState.slideDownIsValid() == true) {
-            board clonedBoard = connectedState.copyBoard();
+        if (connectedBoard.slideDownIsValid() == true) {
+            board clonedBoard = connectedBoard.copyBoard();
             clonedBoard.slideDown(false);
 
             childNodes.put("down", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "down");
         }
 
-        if (connectedState.slideLeftIsValid() == true) {
-            board clonedBoard = connectedState.copyBoard();
+        if (connectedBoard.slideLeftIsValid() == true) {
+            board clonedBoard = connectedBoard.copyBoard();
             clonedBoard.slideLeft(false);
 
             childNodes.put("left", new ArrayList<abstractNode>());
             populateLeaves(clonedBoard, "left");
         }
         
-        if (connectedState.slideRightIsValid() == true) {
-            board clonedBoard = connectedState.copyBoard();
+        if (connectedBoard.slideRightIsValid() == true) {
+            board clonedBoard = connectedBoard.copyBoard();
             clonedBoard.slideRight(false);
 
             childNodes.put("right", new ArrayList<abstractNode>());
@@ -104,7 +110,7 @@ public abstract class abstractNode implements Comparable<abstractNode>{
         float averageScore = scoreSum / (float) arraySize;
 
         if (arraySize == 0) {
-            System.out.println(this.connectedState);
+            System.out.println(this.connectedBoard);
             throw new Error("Node has no children");
         }
         if (Float.isNaN(averageScore)) {throw new Error("Average value of children is NaN");}
@@ -114,8 +120,8 @@ public abstract class abstractNode implements Comparable<abstractNode>{
 
     // Determines the value for the node by either using a heuristic or evaluating the value of it's children
     public float calculateValue() {
-        if (this.depth == maxDepth || connectedState.gameIsOver() == true) {
-            return heuristic.calculateValue(connectedState);
+        if (this.depth == maxDepth || connectedBoard.gameIsOver() == true) {
+            return heuristic.calculateValue(connectedBoard);
         }
 
         float minimaxScore = -10_000;

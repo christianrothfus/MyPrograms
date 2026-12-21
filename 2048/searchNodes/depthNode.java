@@ -16,8 +16,8 @@ public class depthNode extends abstractNode {
         this.heuristic = heuristic;
     }
 
-    public depthNode(board leafState, int depth, int maxDepth, abstractHeuristic heuristic) {
-        this.connectedState = leafState;
+    public depthNode(board board, int depth, int maxDepth, abstractHeuristic heuristic) {
+        this.connectedBoard = board;
         this.depth = depth;
         this.maxDepth=maxDepth;
         this.heuristic = heuristic;

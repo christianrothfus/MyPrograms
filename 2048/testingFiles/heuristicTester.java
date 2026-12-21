@@ -21,13 +21,25 @@ public class heuristicTester {
     private boolean printStatusUpdates = true;
     private boolean printResults = true;
     private boolean printDistribution = true;
-    private boolean printNode = false;
+    private boolean printNode = true;
     private boolean printHeuristic = true;
 
     public heuristicTester(abstractHeuristic heuristic, abstractNode node) {
         this.connectedHeuristic = heuristic;
         this.connectedNode = node;
     }
+
+    public void disableStatusUpdates() {this.printStatusUpdates = false;}
+    public void disableResults() {this.printResults = false;}
+    public void disableDistribution() {this.printDistribution = false;}
+    public void disableNodeDetails() {this.printNode = false;}
+    public void disableHeuristicDetails() {this.printHeuristic = false;}
+
+    public void enableStatusUpdates() {this.printStatusUpdates = true;}
+    public void enableResults() {this.printResults = true;}
+    public void enableDistribution() {this.printDistribution = true;}
+    public void enableNodeDetails() {this.printNode = true;}
+    public void enableHeuristicDetails() {this.printHeuristic = true;}
 
     public int getGoodRunCount() {return this.goodRuns;}
     public abstractHeuristic getHeuristic() {return this.connectedHeuristic;}
@@ -58,7 +70,7 @@ public class heuristicTester {
 
             board gameBoard = new board();
             gameBoard.createFreshState();
-            connectedNode.setState(gameBoard);
+            connectedNode.connectBoard(gameBoard);
 
             int trialDivisor = trials / 10;
 
@@ -72,7 +84,7 @@ public class heuristicTester {
                 int nodesEvaluated = connectedNode.getChildCount();
                 trialNodes += nodesEvaluated;
 
-                if (nodesEvaluated == 0 && !(connectedNode instanceof randomNode)) {System.out.println(connectedNode.getState()); throw new Error("");}
+                if (nodesEvaluated == 0 && !(connectedNode instanceof randomNode)) {System.out.println(connectedNode.getBoard()); throw new Error("");}
 
                 String recommendation = connectedNode.getRecommendation();
 
