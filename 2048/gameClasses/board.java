@@ -9,6 +9,8 @@ public class board {
     public board() {boardState = new tile[4][4];}
 
     public void createFreshState() {
+        maxTile = 0;
+        
         for (int row=1; row<=4; row++) {
             for (int col=1; col<=4; col++) {
                 boardState[row - 1][col - 1] = new tile(row, col);

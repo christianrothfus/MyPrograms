@@ -10,6 +10,11 @@ import heuristics.abstractHeuristic;
 
 public class depthNode extends abstractNode {
 
+    public depthNode(int depth, int maxDepth) {
+        this.depth = depth;
+        this.maxDepth = maxDepth;
+    }
+
     public depthNode(int depth, int maxDepth, abstractHeuristic heuristic) {
         this.depth = depth;
         this.maxDepth=maxDepth;

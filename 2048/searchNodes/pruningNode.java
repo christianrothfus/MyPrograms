@@ -14,6 +14,11 @@ public class pruningNode extends abstractNode {
     private float acceptableMargin = 0;
     private float bestMoveScore = -1_000_000;
 
+    public pruningNode(int depth, int maxDepth) {
+        this.depth = depth;
+        this.maxDepth = maxDepth;
+    }
+
     public pruningNode(int depth, int maxDepth, abstractHeuristic heuristic) {
         this.depth = depth;
         this.maxDepth=maxDepth;

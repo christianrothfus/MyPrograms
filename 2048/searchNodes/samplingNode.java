@@ -14,6 +14,11 @@ public class samplingNode extends abstractNode {
     private float test2Likelihood = (float) 0.75;
     private float test4Likelihood = (float) 0.25;
 
+    public samplingNode(int depth, int maxDepth) {
+        this.depth = depth;
+        this.maxDepth = maxDepth;
+    }
+
     public samplingNode(int depth, int maxDepth, abstractHeuristic heuristic) {
         this.depth = depth;
         this.maxDepth=maxDepth;
@@ -48,7 +53,7 @@ public class samplingNode extends abstractNode {
                 board nodeBoard = preSpawnBoard.copyBoard();
                 nodeBoard.spawnTile(emptyTile.getRow(), emptyTile.getCol(), valueSpawning);
 
-                depthNode newChild = new depthNode(nodeBoard, depth + 1, maxDepth, this.heuristic);
+                samplingNode newChild = new samplingNode(nodeBoard, depth + 1, maxDepth, this.heuristic);
                 childContainer.add(newChild);
 
                 totalChildren += newChild.getChildCount() + 1;
@@ -60,7 +65,7 @@ public class samplingNode extends abstractNode {
         String returnString = "Sampling Node";
         returnString += "\n\t Depth: " + maxDepth;
         returnString += "\n\t Spawn 2: " + (test2Likelihood * (float) 100) + "%";
-        returnString += "\n\t Spawn 2: " + (test4Likelihood * (float) 100) + "%";
+        returnString += "\n\t Spawn 4: " + (test4Likelihood * (float) 100) + "%";
         return returnString;
 
     }
