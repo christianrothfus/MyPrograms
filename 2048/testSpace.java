@@ -23,7 +23,7 @@ public class testSpace {
 
             parameterTester parameterTester = new parameterTester(parameters);
             parameterTester.updateTrials(100);
-            parameterTester.connectNode(samplingNode);
+            parameterTester.connectNode(pruningNode);
             parameterTester.performTest();
         }
 
