@@ -22,7 +22,6 @@ public class testSpace {
             int[][] parameters = new int[][] {empty, mergable, increment, corner, maxTile, gameOver};
 
             parameterTester parameterTester = new parameterTester(parameters);
-            parameterTester.updateTrials(100);
             parameterTester.connectNode(pruningNode);
             parameterTester.performTest();
         }
