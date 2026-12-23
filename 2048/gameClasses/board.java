@@ -34,6 +34,7 @@ public class board {
         for (int rowIdx=0; rowIdx<=3; rowIdx++) {
             for (int colIdx=0; colIdx<=3; colIdx++) {
                 tile clonedTile = this.boardState[rowIdx][colIdx].copyTile();
+                clonedTile.setParentBoard(clonedBoard);
                 clonedState[rowIdx][colIdx] = clonedTile;
             }
         }
