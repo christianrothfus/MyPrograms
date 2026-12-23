@@ -22,14 +22,14 @@ public class samplingNode extends abstractNode {
     public samplingNode(int depth, int maxDepth, abstractHeuristic heuristic) {
         this.depth = depth;
         this.maxDepth=maxDepth;
-        this.heuristic = heuristic;
+        this.connectedHeuristic = heuristic;
     }
 
     public samplingNode(board board, int depth, int maxDepth, abstractHeuristic heuristic) {
         this.connectedBoard = board;
         this.depth = depth;
         this.maxDepth=maxDepth;
-        this.heuristic = heuristic;
+        this.connectedHeuristic = heuristic;
 
         if (this.depth < maxDepth) {
             createChildBranches();
@@ -38,6 +38,7 @@ public class samplingNode extends abstractNode {
         this.childNodes.clear();
     }
 
+    // Populates each of the child nodes for the given direction
     public void populateLeaves(board preSpawnBoard, String moveDirection) {
         ArrayList<abstractNode> childContainer = childNodes.get(moveDirection);
 
@@ -53,13 +54,24 @@ public class samplingNode extends abstractNode {
                 board nodeBoard = preSpawnBoard.copyBoard();
                 nodeBoard.spawnTile(emptyTile.getRow(), emptyTile.getCol(), valueSpawning);
 
-                samplingNode newChild = new samplingNode(nodeBoard, depth + 1, maxDepth, this.heuristic);
+                samplingNode newChild = new samplingNode(nodeBoard, depth + 1, maxDepth, this.connectedHeuristic);
                 childContainer.add(newChild);
 
                 totalChildren += newChild.getChildCount() + 1;
             }
         }
     }
+
+    public void updateTest2Likelihood(float newLikelihood) {
+        if (newLikelihood < 0 || newLikelihood > 1) {throw new Error("Invalid likelihood, the likelihood must be in the range [0, 1]");}
+        this.test2Likelihood = newLikelihood;
+    }
+
+    public void updateTest4Likelihood(float newLikelihood) {
+        if (newLikelihood < 0 || newLikelihood > 1) {throw new Error("Invalid likelihood, the likelihood must be in the range [0, 1]");}
+        this.test4Likelihood = newLikelihood;
+    }
+
 
     public String toString() {
         String returnString = "Sampling Node";

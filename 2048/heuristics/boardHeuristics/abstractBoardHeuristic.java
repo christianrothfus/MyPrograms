@@ -3,7 +3,7 @@ package heuristics.boardHeuristics;
 import gameClasses.board;
 import heuristics.abstractHeuristic;
 
-public abstract class abstractBoardHeuristic extends abstractHeuristic{
+public abstract class abstractBoardHeuristic extends abstractHeuristic {
     protected float reward;
 
     public boolean heuristicActivated(board stateEvaluating) {

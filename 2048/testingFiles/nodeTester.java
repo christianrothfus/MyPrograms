@@ -41,6 +41,7 @@ public class nodeTester extends abstractTester {
         System.out.println("CONCLUDING NODE TEST");
     }
 
+    // Overrides the function in the abstract class to also enable printing the heuristic information
     public void connectNewHeuristic(abstractHeuristic newHeuristic) {
         connectedNode.connectHeuristic(newHeuristic);
         enableHeuristicDetails();

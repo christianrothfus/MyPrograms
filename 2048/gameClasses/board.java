@@ -34,7 +34,6 @@ public class board {
         for (int rowIdx=0; rowIdx<=3; rowIdx++) {
             for (int colIdx=0; colIdx<=3; colIdx++) {
                 tile clonedTile = this.boardState[rowIdx][colIdx].copyTile();
-                clonedTile.setParentBoard(clonedBoard);
                 clonedState[rowIdx][colIdx] = clonedTile;
             }
         }
@@ -177,6 +176,7 @@ public class board {
         return false;
     }
 
+    // Returns true if the game is over, false otherwise
     public boolean gameIsOver() {
         if (slideUpIsValid() == true) {return false;}
         else if (slideDownIsValid() == true) {return false;}

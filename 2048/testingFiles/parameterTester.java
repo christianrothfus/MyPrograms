@@ -45,6 +45,9 @@ public class parameterTester extends abstractTester {
         int bestResult = 0;
         customHeuristic bestHeuristic = null;
 
+        if (connectedNode instanceof randomNode || connectedNode.getMaxDepth() < 3) {disableStatusUpdates();}
+        disableNodeDetails();
+
         for (int emptyTileReward : emptyTileRewards) {
             for (int mergableReward : mergableRewards) {
                 for (int incrementReward : incrementRewards) {
@@ -55,9 +58,6 @@ public class parameterTester extends abstractTester {
                                 int[] heuristicParams = new int[] {emptyTileReward, mergableReward, incrementReward, cornerReward, maxTileScalar, gameOverPenalty};
                                 customHeuristic currentHeuristic = new customHeuristic(heuristicParams);
                                 connectedNode.connectHeuristic(currentHeuristic);
-
-                                if (connectedNode instanceof randomNode || connectedNode.getMaxDepth() < 3) {disableStatusUpdates();}
-                                disableNodeDetails();
 
                                 setGoodRunTarget(bestResult);
                                 fullGameTest(trialsPerTest);

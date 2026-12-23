@@ -71,7 +71,7 @@ public abstract class abstractTester {
     }
 
 
-    // Tests the connected heuristic and node to see how well it performs.
+    // Tests the connected node for the given number of trials to see how well it does.
     public void fullGameTest(int trials) {
         if (connectedNode == null) {throw new Error("Cannot test without a connected node");}
         if (connectedNode.getHeuristic() == null) {throw new Error("Cannot test a node without a connected heuristic");}
@@ -161,6 +161,7 @@ public abstract class abstractTester {
         }
     }
 
+    // Resets testing information before beginning trials and prints relevant information.
     private void prepareTrials() {
         this.testResults = new int[15];
         this.goodRuns = 0;
@@ -176,6 +177,7 @@ public abstract class abstractTester {
 
     }
 
+    // Prints all relevant information that would print once all trials are completed.
     private void concludeTrials(int trials, int totalMoves, int totalNodes, long runTimeSeconds) {
 
         if (printResults == true) {
@@ -189,10 +191,11 @@ public abstract class abstractTester {
         if (printDistribution == true) {printDistribution(testResults);}
     }
 
+    // Prints out the given distribution of results
     protected void printDistribution(int[] resultArray) {
         System.out.println("\nMax tiles achieved: ");
 
-        for (int idx=0; idx<15; idx++) {
+        for (int idx=0; idx<resultArray.length; idx++) {
             int tileSize = (int) Math.pow(2, (idx + 1));
             int resultCount = resultArray[idx];
 

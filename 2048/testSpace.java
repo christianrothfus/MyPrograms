@@ -7,7 +7,7 @@ public class testSpace {
         boolean testingParameters = true;
         boolean testingNode = true;
 
-        samplingNode samplingNode = new samplingNode(0, 3);
+        samplingNode samplingNode = new samplingNode(0, 2);
         pruningNode pruningNode = new pruningNode(0, 2);
         // depthNode depthNode = new depthNode(0, 2);
 

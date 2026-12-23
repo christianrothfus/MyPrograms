@@ -8,8 +8,11 @@ import heuristics.tileHeuristics.*;
 
 import java.util.ArrayList;
 
+// This heuristic allows for a custom combination of the other heuristics.
+// This heuristic constructs layers of arrays with the given rewards.
+
 public class customHeuristic extends abstractHeuristic{
-    // The heuristics holders
+
     private ArrayList<abstractBoardHeuristic> boardHeuristics = new ArrayList<abstractBoardHeuristic>();
     private ArrayList<abstractTileHeuristic> tileHeuristics = new ArrayList<abstractTileHeuristic>();
 

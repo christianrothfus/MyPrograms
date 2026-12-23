@@ -55,16 +55,18 @@ public class tile {
     }
 
     public String toString() {
+        String positionString = " at " + row + ", " + col;
+
         if (this.value == 0) {
-            return "0";
+            return "0" + positionString;
         }
 
         else if (displayLog2 == true) {
-            return String.valueOf((int) Math.pow(2, this.value));
+            return String.valueOf((int) Math.pow(2, this.value)) + positionString;
         }
 
         else {
-            return String.valueOf(this.value);
+            return String.valueOf(this.value) + positionString;
         }
     }
 }

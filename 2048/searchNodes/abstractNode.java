@@ -11,7 +11,7 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     protected board connectedBoard;
     protected int depth;
     protected int maxDepth;
-    protected abstractHeuristic heuristic;
+    protected abstractHeuristic connectedHeuristic;
 
     private float nodeValue;
     private String nodeRecommendation;
@@ -28,8 +28,8 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     public board getBoard() {return this.connectedBoard;}
     public void connectBoard(board newBoard) {this.connectedBoard = newBoard;}
 
-    public abstractHeuristic getHeuristic() {return this.heuristic;}
-    public void connectHeuristic(abstractHeuristic newHeuristic) {this.heuristic = newHeuristic;}
+    public abstractHeuristic getHeuristic() {return this.connectedHeuristic;}
+    public void connectHeuristic(abstractHeuristic newHeuristic) {this.connectedHeuristic = newHeuristic;}
     
     public float getStateValue() {return this.nodeValue;}
     protected void setStateValue(float newValue) {this.nodeValue = newValue;}
@@ -43,6 +43,7 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     public void setEvaluationMethod(String newMethod) {this.childEvaluationMethod = newMethod;}
     public void setEvaluationModifier(int newModifier) {this.childEvaluationModifier = newModifier;}
 
+    // Creates the containers to hold the nodes being evaluated and then updates the node's value
     public void createChildBranches() {
         childNodes.clear();
 
@@ -121,11 +122,12 @@ public abstract class abstractNode implements Comparable<abstractNode>{
     // Determines the value for the node by either using a heuristic or evaluating the value of it's children
     public float calculateValue() {
         if (this.depth == maxDepth || connectedBoard.gameIsOver() == true) {
-            return heuristic.calculateValue(connectedBoard);
+            return connectedHeuristic.calculateValue(connectedBoard);
         }
 
         float minimaxScore = -10_000;
 
+        // Checking each move direction to see which is the best.
         for (String moveKey : childNodes.keySet()) {
             float moveScore;
 
@@ -144,11 +146,14 @@ public abstract class abstractNode implements Comparable<abstractNode>{
                 minimaxScore = moveScore;
                 if (this.depth == 0) {setRecommendation(moveKey);}
             }
+
+            else if (moveScore < -10_000) {throw new Error("Move score less than base value. Try decreasing the penalty for losing a game.");}
         }
 
         return minimaxScore;
     }
 
+    // Resets the node's information so it can be re-populated
     public void refreshValue() {
         this.totalChildren = 0;
 

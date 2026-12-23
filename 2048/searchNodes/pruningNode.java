@@ -22,32 +22,35 @@ public class pruningNode extends abstractNode {
     public pruningNode(int depth, int maxDepth, abstractHeuristic heuristic) {
         this.depth = depth;
         this.maxDepth=maxDepth;
-        this.heuristic = heuristic;
+        this.connectedHeuristic = heuristic;
     }
 
     public pruningNode(board board, int depth, int maxDepth, abstractHeuristic heuristic) {
         this.connectedBoard = board;
         this.depth = depth;
         this.maxDepth=maxDepth;
-        this.heuristic = heuristic;
+        this.connectedHeuristic = heuristic;
 
-        if (depth > maxDepth) {throw new Error("Created too many nodes");}
-
-        setStateValue(heuristic.calculateValue(getBoard()));
+        setStateValue(connectedHeuristic.calculateValue(getBoard()));
     }
 
+    // Populates each of the child nodes for the given direction
     public void populateLeaves(board preSpawnBoard, String moveDirection) {
         ArrayList<abstractNode> childContainer = childNodes.get(moveDirection);
 
+        // Creating the nodes for this move direction
         for (tile emptyTile : preSpawnBoard.getEmptyTiles()) {
             for (int valueSpawning : new int[] {1, 2}) {
                 board nodeBoard = preSpawnBoard.copyBoard();
                 nodeBoard.spawnTile(emptyTile.getRow(), emptyTile.getCol(), valueSpawning);
-                childContainer.add(new pruningNode(nodeBoard, depth + 1, maxDepth, this.heuristic));
+                childContainer.add(new pruningNode(nodeBoard, depth + 1, maxDepth, this.connectedHeuristic));
             }
         }
 
+        // Determining the value of the node based on the children's heuristic values
         float preGenerationMoveValue = calculateWorstChildAverage(childContainer, 5);
+
+        // If the value of the node is greater than the best direction so far by at least the margin it gets to evaluate it's children 
         if (preGenerationMoveValue - bestMoveScore > acceptableMargin && maxDepth - this.depth > 1) {
             for (abstractNode child : childContainer) {
                 child.createChildBranches();
@@ -63,6 +66,7 @@ public class pruningNode extends abstractNode {
 
     public void setMargin(float newMargin) {this.acceptableMargin = newMargin;}
 
+    // Overrides the abstract node's function to also reset the best move score
     public void refreshValue() {
         this.totalChildren = 0;
         this.bestMoveScore = -1_000_000;

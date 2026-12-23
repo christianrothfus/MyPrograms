@@ -10,6 +10,7 @@ import java.util.ArrayList;
 public class randomNode extends abstractNode {
     public void populateLeaves(board board, String string) {}
 
+    // Overrides the function from the abstract class to remove unneeded functionality for this node
     public void createChildBranches() {
         childNodes.clear();
         
@@ -28,8 +29,12 @@ public class randomNode extends abstractNode {
         if (getBoard().slideRightIsValid() == true) {
             childNodes.put("right", new ArrayList<abstractNode>());
         }
+
+        calculateValue();
+        childNodes.clear();
     }
 
+    // Overrides the function from the abstract class to select a random move instead of actually calculating a value
     public float calculateValue() {
         ArrayList<String> validMoves = new ArrayList<String>();
         
@@ -42,15 +47,8 @@ public class randomNode extends abstractNode {
         return 0;
     }
 
-    public void refreshValue() {
-        this.totalChildren = 0;
-        
-        createChildBranches();
-
-        calculateValue();
-        
-        this.childNodes.clear();
-    }
+    // Overrides the function from the abstract class to remove unneeded functionality
+    public void refreshValue() {createChildBranches();}
 
     public String toString() {return "Random Node";}
 }

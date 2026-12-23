@@ -3,7 +3,7 @@ package heuristics.tileHeuristics;
 import gameClasses.board;
 import gameClasses.tile;
 
-// This heuristic rewards tile's being adjacent to tiles that are close in size.
+// This heuristic rewards tiles being adjacent to tiles that are close in size.
 // Returns the reward if the tile has an adjacent tile with smaller value, otherwise 0.
 
 public class tileStepHeuristic extends abstractTileHeuristic {

@@ -18,14 +18,14 @@ public class depthNode extends abstractNode {
     public depthNode(int depth, int maxDepth, abstractHeuristic heuristic) {
         this.depth = depth;
         this.maxDepth=maxDepth;
-        this.heuristic = heuristic;
+        this.connectedHeuristic = heuristic;
     }
 
     public depthNode(board board, int depth, int maxDepth, abstractHeuristic heuristic) {
         this.connectedBoard = board;
         this.depth = depth;
         this.maxDepth=maxDepth;
-        this.heuristic = heuristic;
+        this.connectedHeuristic = heuristic;
 
         if (this.depth < maxDepth) {
             createChildBranches();
@@ -43,7 +43,7 @@ public class depthNode extends abstractNode {
                 board nodeBoard = preSpawnBoard.copyBoard();
                 nodeBoard.spawnTile(emptyTile.getRow(), emptyTile.getCol(), valueSpawning);
 
-                depthNode newChild = new depthNode(nodeBoard, depth + 1, maxDepth, this.heuristic);
+                depthNode newChild = new depthNode(nodeBoard, depth + 1, maxDepth, this.connectedHeuristic);
                 childContainer.add(newChild);
 
                 totalChildren += newChild.getChildCount() + 1;
