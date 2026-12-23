@@ -69,7 +69,7 @@ public class parameterTester extends abstractTester {
                                 }
 
                                 trialsCompleted++;
-                                System.out.println(trialsCompleted + "/" + totalTrials + " trials completed");
+                                System.out.println(trialsCompleted + "/" + totalTrials + " combinations completed");
                             }
                         }
                     }

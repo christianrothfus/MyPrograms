@@ -89,8 +89,8 @@ public class customHeuristic extends abstractHeuristic{
     public String toString() {
         String returnString = "Custom Heuristic";
         returnString += "\n\tEmpty tile reward: " + this.emptyTileReward;
-        returnString += "\n\tAdjacent mergable tiles reward: " + this.mergableReward;
-        returnString += "\n\tAdjacent step tiles reward: " + this.stepReward;
+        returnString += "\n\tMergable tiles reward: " + this.mergableReward;
+        returnString += "\n\tStep tiles reward: " + this.stepReward;
 
         returnString += "\n\tCorner reward: " + this.cornerReward;
         returnString += "\n\tMax tile reward: " + this.maxTileReward;

@@ -20,15 +20,19 @@ public class tileMergableHeuristic extends abstractTileHeuristic{
         if (valueChecking == 0) {return 0;}
 
         for (int[] positionAdjustment : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
-            int adjustedRow = tileRow + positionAdjustment[0];
-            int adjustedCol = tileCol + positionAdjustment[1];
+            for (int adjustmentMultiplier=1; adjustmentMultiplier<=3; adjustmentMultiplier++) {
+                int adjustedRow = tileRow + positionAdjustment[0] * adjustmentMultiplier;
+                int adjustedCol = tileCol + positionAdjustment[1] * adjustmentMultiplier;
 
-            if (adjustedRow < 1 || adjustedRow > 4 || adjustedCol < 1 || adjustedCol > 4) {continue;}
+                if (adjustedRow < 1 || adjustedRow > 4 || adjustedCol < 1 || adjustedCol > 4) {break;}
 
-            tile checkingAgainst = parentState.getTile(adjustedRow, adjustedCol);
-            int valueCheckingAgainst = checkingAgainst.getValue();
+                tile checkingAgainst = parentState.getTile(adjustedRow, adjustedCol);
+                int valueCheckingAgainst = checkingAgainst.getValue();
 
-            if (valueChecking == valueCheckingAgainst) {return reward;}
+                if (valueChecking == valueCheckingAgainst) {return reward;}
+                else if (valueCheckingAgainst == 0) {continue;}
+                else {break;}
+            }
         }
 
         return 0;

@@ -31,7 +31,7 @@ public class pruningNode extends abstractNode {
         this.maxDepth=maxDepth;
         this.connectedHeuristic = heuristic;
 
-        setStateValue(connectedHeuristic.calculateValue(getBoard()));
+        setStateValue(connectedHeuristic.calculateValue(connectedBoard));
     }
 
     // Populates each of the child nodes for the given direction
@@ -54,7 +54,7 @@ public class pruningNode extends abstractNode {
         if (preGenerationMoveValue - bestMoveScore > acceptableMargin && maxDepth - this.depth > 1) {
             for (abstractNode child : childContainer) {
                 child.createChildBranches();
-                totalChildren += child.getChildCount() + 1;
+                this.totalChildren += child.getChildCount() + 1;
             }
 
             float postGenerationMoveValue = calculateValue();

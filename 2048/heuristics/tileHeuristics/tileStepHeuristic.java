@@ -22,17 +22,19 @@ public class tileStepHeuristic extends abstractTileHeuristic {
         board parentState = tileEvaluating.getParentBoard();
 
         for (int[] positionAdjustment : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
-            int adjustedRow = tileRow + positionAdjustment[0];
-            int adjustedCol = tileCol + positionAdjustment[1];
+            for (int adjustmentMultiplier=1; adjustmentMultiplier<=3; adjustmentMultiplier++) {
+                int adjustedRow = tileRow + positionAdjustment[0] * adjustmentMultiplier;
+                int adjustedCol = tileCol + positionAdjustment[1] * adjustmentMultiplier;
 
-            if (adjustedRow < 1 || adjustedRow > 4 || adjustedCol < 1 || adjustedCol > 4) {continue;}
+                if (adjustedRow < 1 || adjustedRow > 4 || adjustedCol < 1 || adjustedCol > 4) {break;}
 
-            tile checkingAgainst = parentState.getTile(adjustedRow, adjustedCol);
-            int valueCheckingAgainst = checkingAgainst.getValue();
+                tile checkingAgainst = parentState.getTile(adjustedRow, adjustedCol);
+                int valueCheckingAgainst = checkingAgainst.getValue();
 
-            if (valueCheckingAgainst < minimumSizeCutoff || valueChecking <= valueCheckingAgainst) {continue;} 
-
-            if (valueChecking - valueCheckingAgainst <= minimumSizeCutoff) {return reward;}
+                if (valueChecking - valueCheckingAgainst <= minimumSizeCutoff) {return reward;}
+                if (valueCheckingAgainst == 0) {continue;}
+                if (valueCheckingAgainst < minimumSizeCutoff || valueChecking <= valueCheckingAgainst) {break;} 
+            }
         }
 
         return 0;
