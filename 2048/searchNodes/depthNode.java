@@ -27,9 +27,8 @@ public class depthNode extends abstractNode {
         this.maxDepth=maxDepth;
         this.connectedHeuristic = heuristic;
 
-        if (this.depth < maxDepth) {
-            createChildBranches();
-        }
+        if (this.depth < maxDepth) {createChildBranches();}
+        else if (this.depth == maxDepth) {setStateValue(calculateValue());}
 
         this.childNodes.clear();
     }

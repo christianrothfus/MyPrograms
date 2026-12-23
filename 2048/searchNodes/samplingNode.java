@@ -31,9 +31,8 @@ public class samplingNode extends abstractNode {
         this.maxDepth=maxDepth;
         this.connectedHeuristic = heuristic;
 
-        if (this.depth < maxDepth) {
-            createChildBranches();
-        }
+        if (this.depth < maxDepth) {createChildBranches();}
+        else if (this.depth == maxDepth) {setStateValue(calculateValue());}
 
         this.childNodes.clear();
     }
@@ -71,7 +70,6 @@ public class samplingNode extends abstractNode {
         if (newLikelihood < 0 || newLikelihood > 1) {throw new Error("Invalid likelihood, the likelihood must be in the range [0, 1]");}
         this.test4Likelihood = newLikelihood;
     }
-
 
     public String toString() {
         String returnString = "Sampling Node";

@@ -13,7 +13,7 @@ public class nodeTester extends abstractTester {
     private int maxDepth;
     private int trials = 100;
     
-    private abstractHeuristic heuristic = new customHeuristic(new int[] {0, 5, 2, 0, 0, -1000});
+    private abstractHeuristic heuristic = new customHeuristic(new int[] {5, 2, 0, 0, 10, -1000});
 
     public nodeTester(abstractNode nodeTesting, int maxDepth) {
         this.connectedNode = nodeTesting;

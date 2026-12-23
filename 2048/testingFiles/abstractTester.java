@@ -70,7 +70,6 @@ public abstract class abstractTester {
         connectedNode.connectHeuristic(newHeuristic);
     }
 
-
     // Tests the connected node for the given number of trials to see how well it does.
     public void fullGameTest(int trials) {
         if (connectedNode == null) {throw new Error("Cannot test without a connected node");}
@@ -91,7 +90,8 @@ public abstract class abstractTester {
             int trialsRemaining = trials - trial + 1;
 
             if (goodRunsNeeded > trialsRemaining && demandGoodRuns == true) {
-                System.out.println("\nCannot clear target of " + goodRunsTarget + ", breaking early.");
+                System.out.println("\nTest has " + goodRuns + " good runs after " + (trial - 1) + " trials.");
+                System.out.println("Cannot clear target of " + goodRunsTarget + ", breaking early.");
                 return;
             }
 
