@@ -4,18 +4,18 @@ import heuristics.abstractHeuristic;
 import heuristics.compositeHeuristics.customHeuristic;
 import searchNodes.abstractNode;
 
-// This tester takes a node and tests it.
+// This tester takes a node and tests how well it can can perform.
 // The tests are performed on each depth up to the max depth for the given number of trials (default 100).
 // The node gets equipped a prescribed heuristic that can be modified.
 
-public class nodeTester extends abstractTester {
+public class nodeEffectivenessTester extends abstractTester {
 
     private int maxDepth;
     private int trials = 100;
     
-    private abstractHeuristic heuristic = new customHeuristic(new int[] {5, 2, 0, 0, 10, -1000});
+    private abstractHeuristic heuristic = new customHeuristic(new int[] {5, 2, 0, -10, 10, -1000});
 
-    public nodeTester(abstractNode nodeTesting, int maxDepth) {
+    public nodeEffectivenessTester(abstractNode nodeTesting, int maxDepth) {
         this.connectedNode = nodeTesting;
         this.maxDepth = maxDepth;
 

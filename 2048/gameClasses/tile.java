@@ -2,7 +2,6 @@ package gameClasses;
 
 public class tile {
     private board parentBoard;
-    private boolean displayLog2 = false;
     private boolean hasMerged = false;
     private int value = 0;
     private int row;
@@ -18,7 +17,6 @@ public class tile {
     // Returns a copy of the tile
     public tile copyTile() {
         tile clonedTile = new tile(this.getPosition());
-        clonedTile.setDisplayLog2(this.getDisplayLog2());
         clonedTile.setValue(this.getValue());
         return clonedTile;
     }
@@ -31,9 +29,6 @@ public class tile {
     public int getRow() {return this.row;}
     public int getCol() {return this.col;}
     public int[] getPosition() {return new int[] {getRow(), getCol()};}
-
-    public void setDisplayLog2(boolean display) {this.displayLog2 = display;}
-    public boolean getDisplayLog2() {return this.displayLog2;}
 
     public void setMergedStatus(boolean newStatus) {this.hasMerged = newStatus;}
     public boolean getMergedStatus() {return this.hasMerged;}
@@ -55,18 +50,10 @@ public class tile {
     }
 
     public String toString() {
-        String positionString = " at " + row + ", " + col;
-
         if (this.value == 0) {
-            return "0" + positionString;
+            return "0";
         }
 
-        else if (displayLog2 == true) {
-            return String.valueOf((int) Math.pow(2, this.value)) + positionString;
-        }
-
-        else {
-            return String.valueOf(this.value) + positionString;
-        }
+        return String.valueOf((int) Math.pow(2, this.value));
     }
 }

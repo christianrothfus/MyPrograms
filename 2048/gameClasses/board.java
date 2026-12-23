@@ -9,12 +9,11 @@ public class board {
     public board() {boardState = new tile[4][4];}
 
     public void createFreshState() {
-        maxTile = 0;
+        maxTile = 0; //Technically inaccurate when the tile gets spawned below, but it's insignificant.
         
         for (int row=1; row<=4; row++) {
             for (int col=1; col<=4; col++) {
                 boardState[row - 1][col - 1] = new tile(row, col);
-                getTile(row, col).setDisplayLog2(true);
             }
         }
 
@@ -24,7 +23,34 @@ public class board {
     public tile getTile(int row, int col) {return boardState[row - 1][col - 1];}
     public tile getTile(int[] position) {return getTile(position[0], position[1]);}
 
-    public void loadState(tile[][] newState) {this.boardState = newState;}
+    public void loadState(tile[][] newState) {
+        this.maxTile = 0;
+        for (int row=0; row<4; row++) {
+            for (int col=0; col<4; col++) {
+                tile tileLoading = newState[row][col];
+                int valueLoading = tileLoading.getValue();
+
+                if (valueLoading > this.maxTile) {this.maxTile = valueLoading;}
+
+                this.boardState[row][col] = tileLoading;
+            }
+        }
+    }
+    public void loadState(int[][] newStateValues) {
+        this.maxTile = 0;
+        for (int row=1; row<=4; row++) {
+            for (int col=1; col<=4; col++) {
+                tile newTile = new tile(row, col);
+                int newValue = newStateValues[row - 1][col - 1];
+
+                newTile.setParentBoard(this);
+                newTile.setValue(newValue);
+                if (newValue > this.maxTile) {this.maxTile = newValue;}
+
+                boardState[row - 1][col - 1] = newTile;
+            }
+        }
+    }
     public tile[][] getState() {return this.boardState;}
 
     // Returns a copy of the board state
